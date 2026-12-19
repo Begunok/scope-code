@@ -21,7 +21,7 @@ jobs:
       - run: npm test
       - run: node bin/scopecode.mjs --doctor
       - run: npm pack --ignore-scripts
-      - run: npm install -g --offline --ignore-scripts --prefix "local prefix" ./scopecode-0.6.1.tgz
+      - run: npm install -g --offline --ignore-scripts --prefix "local prefix" ./scopecode-0.6.2.tgz
       - if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -49,6 +49,6 @@ jobs:
             cp -R /src /tmp/scope && cd /tmp/scope
             npm test
             npm pack --ignore-scripts
-            npm install -g --offline --ignore-scripts --prefix /tmp/installed ./scopecode-0.6.1.tgz
+            npm install -g --offline --ignore-scripts --prefix /tmp/installed ./scopecode-0.6.2.tgz
             /tmp/installed/bin/scopecode --doctor
           '

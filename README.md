@@ -1,93 +1,67 @@
-# Scope Code 0.6.1
+# Scope Code 0.6.2
 
-Перенос Scope Code 0.4.0 на чистый Node.js. Для запуска нужен **Node.js 20+** и npm. Python, сторонние npm-зависимости и удалённые установочные скрипты не нужны. Заставка и собственный логотип сохранены.
+An original, text-first terminal coding harness. Requires **Node.js 20+** and npm. No npm runtime dependencies.
 
-## Установка локального пакета
+## Install
 
-В PowerShell, из папки с архивом:
-
-```powershell
-npm install -g .\scopecode-0.6.1.tgz
-```
-
-После этого команда: `scopecode`. Если нужен свой путь:
-
-```powershell
-npm install -g --prefix "D:\Scope Code" .\scopecode-0.6.1.tgz
-```
-
-В Windows npm размещает лаунчер в указанной папке. Вызови его так: `& "D:\Scope Code\scopecode.cmd"`, или добавь папку в свой PATH и открывай `scopecode`. На Linux/macOS при своём `--prefix` лаунчер появляется в подпапке `bin`. Для установки по умолчанию используй `npm install -g ./scopecode-0.6.1.tgz`. Архив пока не опубликован; `npx scopecode` без локального файла не относится к этой сборке.
-
-## Как пользоваться
-
-- При первом запуске выбери, включать ли ASCII-заставку. Ctrl+C во время заставки её пропускает. `--no-intro` и `--intro` меняют поведение на один запуск; `/intro` проигрывает её повторно.
-- **F1** открывает палитру. **F2** читает текст из системного буфера. Обычная вставка терминала поддерживает несколько строк; Ctrl+J добавляет строку. Картинки, файлы PNG и снимки экрана не отправляются модели.
-- Запусти из проекта либо задай `--root`. В Git рабочая область — корень репозитория. `@src/main.js#L15-L35` выбирает диапазон строк, `@"папка с пробелами/file.js"#L3-L7` поддерживает пробелы. Без явных ссылок CLI может подобрать контекст локально по словам запроса. Для отсева используются Git-игнор, `.scopeignore`, запрет ссылок за границы проекта и фильтр типичных секретов. Это не гарантия обнаружения всех секретов: перед отправкой проверь предпросмотр.
-- **Enter**/**F4** готовят точный предпросмотр. **F8** отправляет один явно подтверждённый запрос. **Esc** возвращает черновик. История переписки и содержимое файлов вне отбора не передаются.
-- **`/creator`** создаёт и редактирует свои режимы с инструкциями, лимитом текста и автоподбором контекста. **`/settings`** настраивает тему, цвета, раскладку, клавиши и бюджеты. Например: `/set theme violet`, `/set color.accent 38;5;123`, `/set context_bytes 12000`, `/set max_calls 4`, `/set intro off`. JSON-настройки совместимы с предыдущей версией. `--plain` оставляет простую офлайн-консоль.
-
-## API
-
-Задай ID модели командой `/set model MODEL_ID`. Для совместимого провайдера можно задать HTTPS-адрес командой `/set endpoint https://example.com/v1/chat/completions`. Ключ передаётся только из переменной окружения `SCOPE_CODE_API_KEY`; `OPENAI_API_KEY` применяется лишь на официальном хосте OpenAI. В модель попадает только текст: запрос, инструкции режима и выбранные отрывки файлов. Лимиты текста в байтах, попыток и выходных токенов действуют отдельно; это не точный денежный потолок. Редиректы, автоматические повторы и выполнение команд модели отключены.
-
-## Разработка
-
-`npm test` выполняет интеграционные и модульные тесты, в том числе сравнение 24 ANSI-кадров с Python-версией и тест настоящего псевдотерминала на Linux. Продакшн-API в тестах не вызывается. `npm pack` собирает локальный npm-архив. Поле `private: true` предохраняет эту тестовую сборку от случайной публикации. Исходники написаны для Scope Code, а не взяты из OpenCode или DSH.
-
-## Совместимость ОС
-
-- **Windows:** целевые системы Windows 10 и Windows 11, основной вариант x64. На Windows ARM64 используй Node для ARM64. Терминал: Windows Terminal или другой интерактивный терминал с поддержкой ANSI. Адаптер буфера использует штатный Windows PowerShell, а не сторонний npm-пакет.
-- **Linux:** программа не проверяет имя дистрибутива и не требует сборки нативных модулей. Ставь совместимую сборку Node для архитектуры и libc своей системы. Для glibc-дистрибутивов подойдут, например, поддерживаемые Debian, Ubuntu, Fedora, Arch, Mint, openSUSE и семейство RHEL; этот список целей, а не перечень отдельно прогнанных ОС. Для **Alpine** бери пакет Node/npm самого Alpine (musl), а не переносимый бинарник Node для glibc. Буфер: **Wayland** через `wl-clipboard`, **X11** через `xclip` или `xsel` . Эти системные утилиты не нужны для запуска CLI.
-- **macOS:** Intel и Apple Silicon. У [Node.js 22](https://github.com/nodejs/node/blob/v22.x/BUILDING.md#platform-list) технический минимум macOS 11, у [Node.js 24](https://github.com/nodejs/node/blob/v24.x/BUILDING.md#platform-list) — 13.5. На старых системах, для которых Apple уже прекратила поддержку, это не гарантия официальной поддержки Node. Для повседневной работы выбирай ветку Node.js, которая ещё получает обновления.
-
-`scopecode --doctor` показывает ОС, архитектуру, версию Node и найденные адаптеры, не открывая буфер и не обращаясь к сети. Исходники содержат матрицу CI для Linux x64/ARM64, Windows x64/ARM64, macOS Intel/ARM64, а также контейнерные проверки glibc и musl. Наличие матрицы не означает, что все прогоны уже выполнены.
-
-## 0.6.1 — Терминал и изолированная песочница
-
-**Что запускается.** Scope Code остаётся приложением без сторонних npm-зависимостей. Компьютерный режим — отдельная виртуальная машина **Alpine Linux 3.25.1 x86_64**, а не управление рабочим столом хоста. Все команды и подтверждения остаются в терминале. Отдельное окно просмотра включается по запросу и показывает только экран гостя, без панели инструментов.
-
-**Требуется QEMU**, доступный из PATH: `qemu-system-x86_64` и `qemu-img`. Установи сборку для своей ОС из [источников QEMU](https://www.qemu.org/download/). Например, Debian/Ubuntu: `sudo apt install qemu-system-x86 qemu-utils`; Fedora: `sudo dnf install qemu-system-x86 qemu-img`; macOS с Homebrew: `brew install qemu`. Windows: установи QEMU для Windows и добавь каталог с программами в PATH. На ARM64 запускается x86_64-гость через программную эмуляцию и будет медленнее, чем на обычном ПК. Эта версия не использует KVM/WHPX/HVF, чтобы поведение не зависело от драйверов ускорения. Проверка: `scopecode sandbox doctor`.
-
-### Создание
-
-Открой мастер одной командой:
+From the directory containing the archive:
 
 ```sh
-scopecode sandbox
+npm install -g ./scopecode-0.6.2.tgz
+scopecode
 ```
 
-Или укажи всё явно. Пример для Windows:
+Choose the install directory with `--prefix`. In PowerShell, for example:
 
 ```powershell
-scopecode sandbox create --dir "D:\Scope Sandbox" --setup ".\setup.sh"
-scopecode sandbox open --dir "D:\Scope Sandbox"
+npm install -g --prefix "D:\Scope Code" .\scopecode-0.6.2.tgz
+& "D:\Scope Code\scopecode.cmd"
 ```
 
-Папка должна быть новой либо пустой. Для macOS/Linux подходят обычные пути, например `"$HOME/Scope Sandbox"`. Скрипт не обязателен, пример лежит в `examples/setup.sh`. Он запускается **один раз внутри гостя** после установки стандартного набора. Хост не исполняет его. Для повтора настрой новую VM. Если создание прервалось, журнал остаётся в выбранной папке; команда не перезаписывает её. Не добавляй в скрипт токены и пароли.
+On Linux and macOS, the launcher is under `bin` in your chosen prefix. This package is not published to npm.
 
-Флаги создания: `--ram 1024`, `--cores 1`, `--disk 8` (MiB, vCPU, GiB). На ПК с 6 ГиБ рекомендуется 1024 MiB и 1 vCPU. Диск **разреженный**, поэтому не занимает 8 ГиБ сразу. Без `--iso` скачивается закреплённый Alpine Virtual ISO с проверкой SHA-256; `--iso PATH` принимает только тот же проверенный выпуск. Настройка ставит Chromium Headless Shell, Git, curl, jq, ripgrep, file и базовые утилиты из подписанных репозиториев Alpine.
+## Terminal controls
 
-При установке единственным сетевым каналом гостя служит временное правило к зеркалу **Alpine main/community**. Оно допускает только каталоги подписанных пакетов и индексов, без доступа к произвольным URL, адресу хоста или его файлам. При обычном `sandbox open` VM стартует **без сетевой карты**, без общих папок, проброса USB, буфера обмена хоста и учётных данных браузера. Локальный просмотр слушает только 127.0.0.1 и защищён ключом текущей сессии. Не пересылай эту ссылку другим.
+- **Ctrl+P / F1**: command palette. **Tab** from an empty draft: switch workflow mode. **Shift+Tab**: separate permission menu. **F2**: paste text from the clipboard. **Ctrl+J**: insert a new line.
+- **Enter / F4**: preview the exact text. **Esc** returns to the draft. **F8** sends one approved request. No attachments or screen frames are sent to the model.
+- **Page Up / Page Down** and **mouse wheel**: scroll the activity or preview. Click **[+] Building** or **[+] Thinking** to open or close details. **Ctrl+T** toggles the latest step. Building shows request preparation. Thinking shows only a summary explicitly returned by the provider, if any. Hidden reasoning is not read from the response or displayed.
+- `/creator`, `/modes`, `/mode NAME`, and `/settings` customize workflows and appearance. `/set layout compact` hides the side panel, and narrow terminals collapse it automatically. Set `NO_COLOR=1` for a monochrome terminal.
+- `/model ID`, `/effort low`, `/budget 12000`, `/auto off`, and `/context` adjust or inspect the current request. `/intro` replays the optional opening animation.
 
-### Терминал песочницы и окно просмотра
+## Context and model API
 
-После запуска `scopecode sandbox open --dir DIR` управление остаётся в терминале. Введи `help`, чтобы увидеть команды, и `view`, чтобы открыть отдельное окно с экраном гостя. В окне нет кнопок, подтверждений или форм управления. Кадры остаются локальными; в API модели они не передаются.
+Run from the project or use `--root DIR`. Pin an exact range with `@src/main.js#L15-L35` or `@"folder with spaces/file.js"#L3-L7`. Local auto-selection can be disabled. Git ignore rules, `.scopeignore`, link checks, and credential-pattern detection reduce accidental context inclusion; they do not detect every secret. Review the preview before sending.
 
-Тестовая регистрация использует вымышленные данные и локальную HTML-форму. Команда `scopecode sandbox registration-demo` проверяет её в локальном Chromium, а `register demo` из терминала открытой VM выполняет этот же сценарий внутри гостя. Ни одна из команд не регистрирует аккаунты на внешних сайтах. Гость по умолчанию не имеет сетевого доступа. CAPTCHA, SMS, почтовые коды и реальные учётные записи не автоматизированы в этой сборке.
+Set a provider model with `/model MODEL_ID`. For a compatible service use `/set endpoint https://example.com/v1/chat/completions`. Use the `SCOPE_CODE_API_KEY` environment variable or, on the official OpenAI endpoint, `OPENAI_API_KEY`. No automatic retries, redirects, project uploads, or tool execution from raw model text. The text limit, output token limit, and session call limit are distinct and are not a monetary cap.
 
-### CLI
+Launch overrides: `--root`, `--model`, `--effort`, `--mode`, `--context-bytes`, `--no-auto-context`, `--intro`, `--no-intro`, `--plain`, `--doctor`, `--version`, and `--help`.
 
-- `/model ИМЯ` и `/model` — сменить или посмотреть модель.
-- `/effort default|low|medium|high` — уровень рассуждения. Указывается только явно; сервер и модель должны поддерживать это поле.
-- `/context` — предпросмотр контекста; `@path#L10-L20` — точный диапазон; `/budget 16000` и `/auto off` — лимит и автоподбор.
-- `/modes`, `/mode ИМЯ`, `/creator`, `/settings` — режимы и настройки; `/sandbox` — подсказка запуска VM.
-- `--intro`, `--no-intro`, `--root PATH`, `--plain`, `--doctor`, `--version`, `--help` — флаги запуска.
-- `scopecode sandbox status --dir PATH` — состояние и ресурсы без запуска VM.
+## Sandbox
 
-- Флаги на один запуск: `--model ID`, `--effort LEVEL`, `--mode NAME`, `--context-bytes N`, `--no-auto-context`. Например: `scopecode --model MODEL_ID --effort low --context-bytes 12000`.
+The guest is a separate Alpine x86-64 VM. Install QEMU first (`qemu-system-x86_64` and `qemu-img` in PATH).
 
-### Проверка релиза
+```sh
+scopecode sandbox doctor
+scopecode sandbox create --dir "./Scope Guest" --setup ./setup.sh
+scopecode sandbox open --dir "./Scope Guest"
+```
 
-Базовая VM 0.6.0 прошла интеграционный прогон на Linux x64 / QEMU 10: Alpine 3.25.1, гостевой Chromium, пользовательский setup и повторный старт без сетевой карты. В 0.6.1 основной CLI проверен в живом Linux-терминале, с локальным тестовым API. Сам Node-контроллер держится отдельно от выделенной памяти гостя; расход браузера зависит от страницы. На Windows и macOS используй `sandbox doctor` перед созданием: эти хосты не проходили живой прогон QEMU в этой сборке. Платные API и реальные аккаунты не использовались. Исходники не опубликованы; CI-матрица лежит в архиве.
+The optional setup script runs once as root **inside the guest**. Choose the guest directory and override the suggested resources with `--ram` (MiB), `--cores`, and `--disk` (GiB, sparse). A 6 GiB host is suggested 1024 MiB and one vCPU. Provisioning verifies the pinned Alpine ISO and installs signed guest packages, including Chromium Headless Shell. Normal boots have no NIC, shared host directories, or host clipboard access.
 
-Источники бинарных компонентов: [Alpine Virtual ISO](https://www.alpinelinux.org/downloads/), [Alpine Chromium Headless Shell](https://pkgs.alpinelinux.org/package/v3.25/community/x86_64/chromium-headless-shell), [режимы сети QEMU](https://www.qemu.org/docs/master/system/invocation.html).
+In the sandbox terminal, run `view` for a separate, read-only screen window with no controls. The view stays local. If no graphical Chromium can be started automatically, open the printed private URL in a separate window. `tools` lists the guest tools. `permissions` opens the sandbox's own menu; `permissions status` shows the active mode.
+
+| Permission mode | What it does |
+|---|---|
+| Ask every time | Confirms each guest tool or input action. |
+| Automatic classifier | A fixed rule set allows read-only diagnostics and asks for guest input, browser runs and registration demos. |
+| Full access | Skips confirmations for approved categories of guest tools in that VM session only. Activation requires an explicit confirmation in the running sandbox. |
+
+No permission mode grants host shell, host desktop, shared host folders, guest network, external registration, or automatic API sends. The terminal preference can be selected in the separate **Shift+Tab** menu; a saved preference for Full access still starts with Ask until activated in the running VM.
+
+`register demo` runs the built-in synthetic form in a provisioned guest. `scopecode sandbox registration-demo` is the equivalent check in a local host Chromium. Neither command creates an account or bypasses verification.
+
+## Platform and checks
+
+Targets: Windows 10/11, Linux (glibc or musl), and macOS on Intel or Apple Silicon with a supported Node build. Clipboard adapters: standard PowerShell on Windows, pbpaste on macOS, and wl-paste/xclip/xsel on Linux. Ordinary terminal text paste works without these adapters.
+
+`npm test` exercises the terminal, context boundaries, mouse handling and permission rules. This release's live UI demo was recorded in a Linux terminal with a local mock API. It does not imply a Windows/macOS or paid API run. The cross-platform CI matrix is included in the source.

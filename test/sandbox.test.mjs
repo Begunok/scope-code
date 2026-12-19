@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {hardware,args} from '../lib/sandbox/qemu.mjs';
+import {guestMode,guestDecision,executeGuestAction} from '../lib/sandbox/entry.mjs';
 import {packagePath,guestPackages} from '../lib/sandbox/provision.mjs';
 import {action,events,tools,panel} from '../lib/sandbox/panel.mjs';
 import {fixture,extractRegistration,registrationProof} from '../lib/sandbox/registration.mjs';
@@ -71,4 +72,47 @@ test('synthetic registration has no external action and must return browser vali
  assert.match(fixture,/event\.preventDefault\(\)/);
  assert.throws(()=>extractRegistration(fixture),/did not report/);
  assert.match(extractRegistration('<output id="result" data-submit="validated">'+registrationProof+'</output>'),/No account created/);
+});
+test('sandbox classifier defaults to Ask and never restores Full from disk',()=>{
+ assert.equal(guestMode('full'),'ask');
+ assert.equal(guestMode(undefined),'ask');
+ assert.equal(guestMode('auto'),'auto');
+ const diagnostic={type:'tool',id:'guest.info'};
+ const mutation={type:'tool',id:'guest.registration.demo'};
+ const click={type:'click',x:.1,y:.3};
+ assert.equal(guestDecision('ask',diagnostic).confirm,true);
+ assert.equal(guestDecision('unrecognized',diagnostic).confirm,true);
+ assert.equal(guestDecision('auto',diagnostic).confirm,false);
+ assert.equal(guestDecision('auto',mutation).confirm,true);
+ assert.equal(guestDecision('auto',{type:'tool',id:'guest.browser.demo'}).confirm,true);
+ assert.equal(guestDecision('auto',click).confirm,true);
+ assert.equal(guestDecision('auto',{type:'key',key:'tab'}).confirm,true);
+ assert.equal(guestDecision('full',mutation).confirm,false);
+ for(const invalid of [{type:'tool',id:'host.shell'},{type:'tool',id:'__proto__'},{type:'tool',id:'guest.info',extra:'bad'},{type:'key',key:'own-code'},{type:'click',x:.1,y:-1}]){
+  assert.throws(()=>guestDecision('full',invalid));
+ }
+});
+test('sandbox dispatch checks confirmation before touching the guest',async()=>{
+ const vm={sent:[]};
+ let reply='',asks=0;
+ const options={
+  ask:async prompt=>{assert.match(prompt,/Allow once in the offline guest/);asks++;return reply;},
+  tool:async(_,id)=>{vm.sent.push(id);return 'safe text';},
+  input:async(_,command)=>{vm.sent.push(command.type);}
+ };
+ const diag={type:'tool',id:'guest.info'},register={type:'tool',id:'guest.registration.demo'};
+ assert.deepEqual(await executeGuestAction(vm,'ask',diag,options),{ran:false});
+ assert.deepEqual(vm.sent,[]);
+ assert.deepEqual(await executeGuestAction(vm,'auto',diag,options),{ran:true,text:'safe text'});
+ assert.equal(asks,1);
+ assert.deepEqual(await executeGuestAction(vm,'auto',register,options),{ran:false});
+ assert.deepEqual(vm.sent,['guest.info']);
+ reply='да';
+ assert.equal((await executeGuestAction(vm,'ask',{type:'key',key:'tab'},options)).ran,true);
+ assert.equal(asks,3);
+ assert.equal((await executeGuestAction(vm,'full',register,options)).ran,true);
+ assert.equal(asks,3);
+ assert.deepEqual(vm.sent,['guest.info','key','guest.registration.demo']);
+ assert.equal((await executeGuestAction(vm,'full',register,{...options,active:()=>false})).ran,false);
+ assert.deepEqual(vm.sent,['guest.info','key','guest.registration.demo']);
 });

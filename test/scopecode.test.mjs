@@ -18,7 +18,7 @@ const tmp=t=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'scope-node-'));t.a
 const cli=(...a)=>spawnSync(process.execPath,['bin/scopecode.mjs',...a],{encoding:'utf8'});
 
 test('npm entry point version, arguments, and non-interactive behavior',()=>{
- assert.equal(cli('--version').stdout.trim(),'scopecode 0.6.1');
+ assert.equal(cli('--version').stdout.trim(),'scopecode 0.6.2');
  assert.equal(cli('--intro','--no-intro').status,2);
  assert.match(cli('--intro').stdout,/interactive terminal required/);
  assert.doesNotMatch(cli('--intro').stdout,/\x1b/);
@@ -71,9 +71,9 @@ test('API schema is text-only, bounded response, and no redirect',async()=>{
   assert.equal(req.redirect,'error');assert.equal(req.headers.Authorization,'Bearer synthetic');const body=JSON.parse(req.body);
   assert.equal(body.max_completion_tokens,42);assert.equal(body.store,false);assert.deepEqual(body.messages[1].content,[{type:'text',text:'inspect'}]);
   assert.throws(()=>createPlan({...p,images:[[PIX]]}),/text only/);
-  return new Response(JSON.stringify({choices:[{message:{content:'ok'}}],usage:{prompt_tokens:10,completion_tokens:1}}));
+  return new Response(JSON.stringify({choices:[{message:{content:'ok',reasoning_content:'hidden',reasoning_summary:[{type:'summary_text',text:'Published summary'}]}}],usage:{prompt_tokens:10,completion_tokens:1}}));
  }});
- assert.equal(result.text,'ok');assert.equal(result.usage.prompt_tokens,10);
+ assert.equal(result.text,'ok');assert.equal(result.reasoningSummary,'Published summary');assert.equal(result.usage.prompt_tokens,10);
  const custom=createPlan({...p,endpoint:'https://example.invalid/v1/chat/completions'});
  await assert.rejects(invoke(custom,{env:{OPENAI_API_KEY:'do-not-forward'},request:async()=>{throw Error('unexpected network');}}),/SCOPE_CODE_API_KEY/);
 });
@@ -87,10 +87,10 @@ test('terminal: first launch, multi-line paste, pinned context and clean exit',{
   function read(chunk){raw+=chunk.toString();if(raw.includes(target)){clearTimeout(timer);proc.stdout.removeListener('data',read);resolve(raw);}}
   proc.stdout.on('data',read);read('');
  });
- await got('Play the ASCII intro');raw='';proc.stdin.write('n\r');await got('COMPOSER');raw='';
+ await got('Play the ASCII intro');raw='';proc.stdin.write('n\r');await got('> _');raw='';
  proc.stdin.write('\x1b[200~inspect @run.py#L2\nsecond line\x1b[201~');await got('second line');raw='';
  proc.stdin.write('\r');const review=await got('PINNED_LINE');assert.match(review,/REQUEST PREVIEW/);assert.doesNotMatch(review,/Sending this approved/);
- raw='';proc.stdin.write('\x1b');await got('COMPOSER');proc.stdin.write('\x03');const exit=await new Promise(resolve=>proc.once('close',resolve));assert.equal(exit,0);
+ raw='';proc.stdin.write('\x1b');await got('second line_');proc.stdin.write('\x03');const exit=await new Promise(resolve=>proc.once('close',resolve));assert.equal(exit,0);
 });
 
 test('Windows PowerShell reads only text in STA mode',()=>{
@@ -122,4 +122,55 @@ test('TUI rejects image attachments and leaves the draft unchanged',async t=>{
  const dir=tmp(t),d=new Desk(new Profile(path.join(dir,'settings.json')),dir,'test');
  await assert.rejects(d.command('/attach "a screenshot.png"'),/text only/);
  assert.equal(d.editor.text,'');
+});
+
+test('mouse clicks on steps expand details; mouse never submits; wheel scrolls',async t=>{
+ const d=new Desk(new Profile(path.join(tmp(t),'settings.json')),process.cwd(),'0.6.2',{output:{write:()=>{},columns:112,rows:42},api:()=>{throw Error('unexpected network');}});
+ d.logStep('Building','Actual request details');
+ d.logStep('Thinking','A published summary');
+ d.render();
+ const y=[...d.historyHits].find(([,id])=>id===2)?.[0];
+ assert.ok(y);
+ for(const [kind,value] of new Decoder().feed('\x1b[<0;4;'+y+'M'))await d.handle(kind,value);
+ assert.ok(d.expanded.has(2));
+ await d.handle('MOUSE',{code:64,x:5,y});
+ assert.equal(d.scroll,3);
+ await d.handle('MOUSE',{code:65,x:5,y});
+ assert.equal(d.scroll,0);
+ await d.handle('DETAILS');
+ assert.equal(d.expanded.has(2),false);
+ await d.handle('PALETTE');
+ assert.equal(d.menu,'palette');
+ assert.equal(d.calls,0);
+});
+
+test('responsive ANSI skin shows mark at wide sizes and leaves narrow input usable',t=>{
+ for(const [columns,rows] of [[112,39],[62,21],[33,12]]){
+  let raw='';
+  const d=new Desk(new Profile(path.join(tmp(t),'settings.json')),process.cwd(),'0.6.2',{output:{write:s=>raw+=s,columns,rows}});
+  d.editor.insert('Draft text');
+  d.render();
+  assert.match(raw,/Scope Code/);
+  assert.match(raw,/> Draft text_/);
+  if(columns>=78){assert.match(raw,/#+/);assert.match(raw,/Context/);if(!process.env.NO_COLOR)assert.match(raw,/48;2;23;26;30/);}
+  else assert.doesNotMatch(raw,/WORKSPACE/);
+ }
+});
+
+test('incomplete mouse escape sequences decode across chunks',()=>{
+ const d=new Decoder();
+ assert.deepEqual(d.feed('\x1b[<0;'),[]);
+ assert.deepEqual(d.feed('11;22M'),[['MOUSE',{code:0,x:11,y:22}]]);
+ assert.deepEqual(d.feed('\x1b[<0;11;22m'),[]);
+});
+
+test('Shift+Tab opens a separate permissions menu and persists only the guest preference',async t=>{
+ const p=new Profile(path.join(tmp(t),'profile.json'));
+ const d=new Desk(p,process.cwd(),'0.6.2',{output:{write:()=>{}}});
+ assert.equal(p.get('permissions'),'ask');
+ const [k,v]=new Decoder().feed('\x1b[Z')[0];
+ await d.handle(k,v);assert.equal(d.menu,'permissions');
+ await d.handle('DOWN');await d.handle('ENTER');
+ assert.equal(new Profile(p.path).get('permissions'),'auto');
+ assert.equal(d.calls,0);assert.equal(d.menu,'');
 });
