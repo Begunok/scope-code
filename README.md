@@ -1,4 +1,4 @@
-# Scope Code 0.6.2
+# Scope Code 0.6.3
 
 An original, text-first terminal coding harness. Requires **Node.js 20+** and npm. No npm runtime dependencies.
 
@@ -7,14 +7,14 @@ An original, text-first terminal coding harness. Requires **Node.js 20+** and np
 From the directory containing the archive:
 
 ```sh
-npm install -g ./scopecode-0.6.2.tgz
+npm install -g ./scopecode-0.6.3.tgz
 scopecode
 ```
 
 Choose the install directory with `--prefix`. In PowerShell, for example:
 
 ```powershell
-npm install -g --prefix "D:\Scope Code" .\scopecode-0.6.2.tgz
+npm install -g --prefix "D:\Scope Code" .\scopecode-0.6.3.tgz
 & "D:\Scope Code\scopecode.cmd"
 ```
 
@@ -25,7 +25,7 @@ On Linux and macOS, the launcher is under `bin` in your chosen prefix. This pack
 - **Ctrl+P / F1**: command palette. **Tab** from an empty draft: switch workflow mode. **Shift+Tab**: separate permission menu. **F2**: paste text from the clipboard. **Ctrl+J**: insert a new line.
 - **Enter / F4**: preview the exact text. **Esc** returns to the draft. **F8** sends one approved request. No attachments or screen frames are sent to the model.
 - **Page Up / Page Down** and **mouse wheel**: scroll the activity or preview. Click **[+] Building** or **[+] Thinking** to open or close details. **Ctrl+T** toggles the latest step. Building shows request preparation. Thinking shows only a summary explicitly returned by the provider, if any. Hidden reasoning is not read from the response or displayed.
-- `/creator`, `/modes`, `/mode NAME`, and `/settings` customize workflows and appearance. `/set layout compact` hides the side panel, and narrow terminals collapse it automatically. Set `NO_COLOR=1` for a monochrome terminal.
+- `/creator`, `/modes`, `/mode NAME`, and `/settings` customize workflows and appearance. `/set layout compact` hides the side panel, and narrow terminals collapse it automatically. The default Iris palette uses solid charcoal, violet and bright text. Try `/set theme orbit` for the previous cyan palette or set `NO_COLOR=1` for a monochrome terminal.
 - `/model ID`, `/effort low`, `/budget 12000`, `/auto off`, and `/context` adjust or inspect the current request. `/intro` replays the optional opening animation.
 
 ## Context and model API

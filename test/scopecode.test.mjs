@@ -18,7 +18,7 @@ const tmp=t=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'scope-node-'));t.a
 const cli=(...a)=>spawnSync(process.execPath,['bin/scopecode.mjs',...a],{encoding:'utf8'});
 
 test('npm entry point version, arguments, and non-interactive behavior',()=>{
- assert.equal(cli('--version').stdout.trim(),'scopecode 0.6.2');
+ assert.equal(cli('--version').stdout.trim(),'scopecode 0.6.3');
  assert.equal(cli('--intro','--no-intro').status,2);
  assert.match(cli('--intro').stdout,/interactive terminal required/);
  assert.doesNotMatch(cli('--intro').stdout,/\x1b/);
@@ -84,7 +84,7 @@ test('terminal: first launch, multi-line paste, pinned context and clean exit',{
  t.after(()=>proc.kill());
  proc.stderr.resume();let raw='';const got=target=>new Promise((resolve,reject)=>{
   const timer=setTimeout(()=>{proc.stdout.removeListener('data',read);reject(Error('Missing '+target+': '+raw.slice(-1000)));},4500);
-  function read(chunk){raw+=chunk.toString();if(raw.includes(target)){clearTimeout(timer);proc.stdout.removeListener('data',read);resolve(raw);}}
+  function read(chunk){raw+=chunk.toString();if(raw.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'').includes(target)){clearTimeout(timer);proc.stdout.removeListener('data',read);resolve(raw);}}
   proc.stdout.on('data',read);read('');
  });
  await got('Play the ASCII intro');raw='';proc.stdin.write('n\r');await got('> _');raw='';
@@ -125,7 +125,7 @@ test('TUI rejects image attachments and leaves the draft unchanged',async t=>{
 });
 
 test('mouse clicks on steps expand details; mouse never submits; wheel scrolls',async t=>{
- const d=new Desk(new Profile(path.join(tmp(t),'settings.json')),process.cwd(),'0.6.2',{output:{write:()=>{},columns:112,rows:42},api:()=>{throw Error('unexpected network');}});
+ const d=new Desk(new Profile(path.join(tmp(t),'settings.json')),process.cwd(),'0.6.3',{output:{write:()=>{},columns:112,rows:42},api:()=>{throw Error('unexpected network');}});
  d.logStep('Building','Actual request details');
  d.logStep('Thinking','A published summary');
  d.render();
@@ -147,13 +147,20 @@ test('mouse clicks on steps expand details; mouse never submits; wheel scrolls',
 test('responsive ANSI skin shows mark at wide sizes and leaves narrow input usable',t=>{
  for(const [columns,rows] of [[112,39],[62,21],[33,12]]){
   let raw='';
-  const d=new Desk(new Profile(path.join(tmp(t),'settings.json')),process.cwd(),'0.6.2',{output:{write:s=>raw+=s,columns,rows}});
+  const d=new Desk(new Profile(path.join(tmp(t),'settings.json')),process.cwd(),'0.6.3',{output:{write:s=>raw+=s,columns,rows}});
   d.editor.insert('Draft text');
   d.render();
   assert.match(raw,/Scope Code/);
-  assert.match(raw,/> Draft text_/);
-  if(columns>=78){assert.match(raw,/#+/);assert.match(raw,/Context/);if(!process.env.NO_COLOR)assert.match(raw,/48;2;23;26;30/);}
-  else assert.doesNotMatch(raw,/WORKSPACE/);
+  const plain=raw.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'');
+  assert.match(plain,/> Draft text_/);
+  assert.doesNotMatch(plain,/undefined/);
+  if(columns>=78){
+   const title=raw.split(/\x1b\[\d+;1H/).map(x=>x.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'')).find(x=>x.trim()==='Scope Code');
+   assert.ok(title);assert.ok(Math.abs(title.indexOf('Scope Code')+(title.trim().length/2)-(columns-1)/2)<=1);
+   assert.ok(raw.split(/\x1b\[\d+;1H/).map(x=>x.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'')).some(x=>/> Draft text_.*BUILD/.test(x)));
+  }
+  if(columns>=78){assert.match(raw,/#+/);assert.match(raw,/CONTEXT/);if(!process.env.NO_COLOR)assert.match(raw,/48;2;26;23;36/);}
+  else assert.doesNotMatch(raw,/CONTEXT/);
  }
 });
 
@@ -166,7 +173,7 @@ test('incomplete mouse escape sequences decode across chunks',()=>{
 
 test('Shift+Tab opens a separate permissions menu and persists only the guest preference',async t=>{
  const p=new Profile(path.join(tmp(t),'profile.json'));
- const d=new Desk(p,process.cwd(),'0.6.2',{output:{write:()=>{}}});
+ const d=new Desk(p,process.cwd(),'0.6.3',{output:{write:()=>{}}});
  assert.equal(p.get('permissions'),'ask');
  const [k,v]=new Decoder().feed('\x1b[Z')[0];
  await d.handle(k,v);assert.equal(d.menu,'permissions');
