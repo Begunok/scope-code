@@ -13,12 +13,12 @@ from zipfile import ZipFile
 
 import cinematic
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 CSI = "\x1b["
 TITLE = "Scope Code"
 INTRO_SECONDS = cinematic.DURATION
 MASK_SIZE = 64
-INK = " .:-=+*#%@"
+INK = " .:-=+*o%#"
 HELP = "Commands: help, status, intro [on|off], exit"
 
 

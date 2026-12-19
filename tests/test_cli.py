@@ -18,7 +18,7 @@ class CliTest(unittest.TestCase):
     def test_version(self):
         r = self.run_app("--version")
         self.assertEqual(r.returncode, 0)
-        self.assertEqual(r.stdout.strip(), "scopecode 0.2.0")
+        self.assertEqual(r.stdout.strip(), "scopecode 0.3.0")
 
     def test_noninteractive_no_ansi_and_no_settings(self):
         with tempfile.TemporaryDirectory() as config:
@@ -45,6 +45,8 @@ class CliTest(unittest.TestCase):
             self.assertTrue(all(stages))
             self.assertNotEqual(stages[1], stages[2])
             self.assertTrue({3,5} <= {value[1] for value in stages[2].values()})
+            self.assertTrue(all(glyph != "@" for scene in stages for glyph, _ in scene.values()))
+            self.assertTrue(all(glyph != "@" for glyph in source["INK"]))
             screen = cinematic.encode(stages[-1], 84, 30, "\x1b[", False)
             self.assertIn("Scope Code", screen)
             partial = cinematic.encode(stages[-2], 84, 30, "\x1b[", False)

@@ -3,7 +3,7 @@ import math
 import random
 
 DURATION = 6.85
-ASCII = " .,:;=+*#%@"
+ASCII = " .,:;=+*o%#"
 PALETTE = ("90", "37", "36", "96", "33", "93", "97", "2;36", "2;33")
 RANDOM = random.Random(127)
 STARS = tuple((RANDOM.uniform(-1.75, 1.75), RANDOM.uniform(-1.02, 1.02),
@@ -35,6 +35,7 @@ def scene(t, cols, rows, logo_rows, logo):
     sy = min(rows * .47, cols / 4.1)
     sx = sy * 2.0
     cells = {}
+    tracks = {}
 
     def add(x, y, energy, color=1):
         col, row = cx + x * sx, cy + y * sy
@@ -49,6 +50,37 @@ def scene(t, cols, rows, logo_rows, logo):
                 continue
             before, shade = cells.get((px,py), (0,0))
             cells[px,py] = (min(1.7, before+e*.72), color if e > before*.40 else shade)
+
+    camera = 2.75
+
+    def project(x, y, z):
+        f = camera / (camera - z)
+        return x * f, y * f
+
+    def sphere_depth(x, y, radius):
+        # Trace the camera ray through the projected coordinate.
+        a = x*x + y*y
+        b = a + camera*camera
+        disc = a*a - b*(a-radius*radius)
+        if disc < 0:
+            return None
+        return camera * (a + math.sqrt(disc)) / b
+
+    def trace(x, y, z, energy, color):
+        x, y = project(x,y,z)
+        u, v = cx + x*sx, cy + y*sy
+        col, row = math.floor(u), math.floor(v)
+        fx, fy = u-col, v-row
+        for px, py, w in ((col,row,(1-fx)*(1-fy)),(col+1,row,fx*(1-fy)),
+                          (col,row+1,(1-fx)*fy),(col+1,row+1,fx*fy)):
+            e = energy*w
+            if e < .07 or not (0 <= px < cols and 0 <= py < rows):
+                continue
+            depth, previous, hue = tracks.get((px,py), (-10.0,0.0,color))
+            if z > depth + .105:
+                tracks[px,py] = z,min(1.5,e),color
+            elif z >= depth - .105:
+                tracks[px,py] = max(z,depth),min(1.5,previous+e*.62),color if e>previous else hue
 
     settle = ramp(t, 3.85, 5.05)
     clear = 1 - ramp(t, 4.55, 5.45)
@@ -65,39 +97,53 @@ def scene(t, cols, rows, logo_rows, logo):
         gate = (.5 + .5 * math.cos(2.0 * phase + 6.0 * arm + .18 * t)) ** 3
         add(math.cos(angle) * r * 1.25, math.sin(angle) * r * .74,
             kick * dust_out * gate * (.49 + .45 * jitter), 1 if arm < .66 else 2)
-    pulse = max(0.0, 1 - abs(t - 1.51) / .32)
-    if pulse:
-        for i in range(-65,66):
-            x = i / 39
-            energy = pulse * (.84 - .30 * abs(x))
-            add(x, 0, energy, 3)
-    core = ramp(t, .85, 1.5) * (1-settle)
+    # A softly shaded globe; unlike an additive point cloud, its rear side
+    # is opaque, so rings actually disappear behind it and come back in front.
+    core = ramp(t, .82, 1.68) * (1-settle)
+    globe = (.20 + .103 * ramp(t, 1.55, 2.8)) * (1 - .45 * settle)
     if core:
-        for j in range(145):
-            r = (.11 + .045 * ramp(t, 1.6, 2.4)) * math.sqrt((j + .5) / 145)
-            theta = j * 2.39996323
-            add(r * math.cos(theta), r * math.sin(theta),
-                core * (.60 + .39 * math.cos(theta) ** 2), 5 if j % 4 else 6)
-    # Three gyroscope rings rotate in different planes, not as one flat glyph.
-    opening = ramp(t, 1.43, 2.56)
-    growth = .36 + .64 * opening
+        for row in range(rows):
+            for col in range(cols):
+                x,y = (col-cx)/sx,(row-cy)/sy
+                z = sphere_depth(x,y,globe)
+                if z is None:
+                    continue
+                k = (camera-z)/camera
+                nx,ny,nz = x*k/globe,y*k/globe,z/globe
+                light = max(0., -.52*nx - .56*ny + .645*nz)
+                grain = .90 + .10*math.sin(5*col + 11*row)
+                energy = core * (.11 + .64*light**1.35) * grain
+                if energy > .10:
+                    cells[col,row] = energy, (4 if light>.65 else 8)
+    opening = ramp(t, 1.31, 2.59)
+    growth = .34 + .66 * opening
     for ring in range(3):
-        get = ramp(t, 1.38 + ring * .15, 2.05 + ring * .22) * (1 - settle)
+        get = ramp(t, 1.30 + ring*.16, 1.97 + ring*.24) * (1-settle)
         if get <= .005:
             continue
-        radius = (.55 + ring * .12) * growth * (1 - .48 * settle)
-        yaw = (.68 + .27 * ring) * math.sin(t * 1.50 + ring * 1.43)
-        tilt = 1.23 * math.cos(t * 1.61 - ring * 1.12)
-        roll = ring * 1.085 + .48 * t + .75 * settle
-        for j in range(204):
-            theta = math.tau * j / 204
-            if (j + ring * 17) % 103 in range(0, 5):
+        radius = (.48 + ring*.162)*growth*(1-.49*settle)
+        yaw = (.44 + .23*ring)*math.sin(t*1.21 + ring*1.66)
+        tilt = 1.17*math.cos(t*1.33 - ring*1.30)
+        roll = ring*1.16 + .34*t + .69*settle
+        for j in range(184):
+            theta = math.tau*j/184
+            if (j+ring*17)%92 in range(0,4):
                 continue
-            x, y, z = ring_point(theta, radius, yaw, tilt, roll)
-            facing = .52 + .52 * z / max(.1,radius)
-            tracer = (.5 + .5 * math.cos(theta - t * (2.4 + ring*.3))) ** 17
-            hue = (3 if facing > .37 else 7) if ring in (0,2) else (5 if facing > .36 else 8)
-            add(x, y, get * (.38 + facing * .80 + tracer * .86), hue)
+            for offset,weight in ((0,1),(.027,.55),(-.027,.50)):
+                x,y,z = ring_point(theta,radius+offset,yaw,tilt,roll)
+                u,v = project(x,y,z)
+                globe_z = sphere_depth(u,v,globe)
+                if core>.17 and globe_z is not None and z<globe_z-.025:
+                    continue
+                facing = smooth((z / max(radius,.11) + .70)/1.35)
+                tracer = (.5+.5*math.cos(theta - t*(2.3 + ring*.29)))**22
+                hue = (3 if facing>.51 else 7) if ring != 1 else (5 if facing>.51 else 8)
+                energy = get*weight*(.075+.68*facing+.32*tracer)
+                trace(x,y,z,energy,hue)
+    for pos,(depth,energy,hue) in tracks.items():
+        if energy>.075:
+            old,shade = cells.get(pos,(0,0))
+            cells[pos] = max(energy,old*.28),hue if energy>old*.40 else shade
     canvas = {}
     for cr,(energy,color) in cells.items():
         i = min(len(ASCII)-1, round(energy * 6.0))
@@ -114,7 +160,7 @@ def scene(t, cols, rows, logo_rows, logo):
         left = (cols - nc) // 2
         for y, line in enumerate(art):
             for x, c in enumerate(line):
-                strength = " .:-=+*#%@".find(c)
+                strength = " .:-=+*o%#".find(c)
                 if strength > 0:
                     i = max(0, min(len(ASCII)-1, round(strength * appearance)))
                     if i:
