@@ -1,6 +1,6 @@
 # Scope Code 0.7.0-beta.1
 
-An original, text-first terminal coding harness. Requires **Node.js 20+** and npm. No npm runtime dependencies.
+An original, text-first terminal coding harness. Requires **Node.js 20.3+** and npm. No npm runtime dependencies.
 
 ## Install
 
@@ -18,19 +18,41 @@ npm install -g --prefix "D:\Scope Code" .\scopecode-0.7.0-beta.1.tgz
 & "D:\Scope Code\scopecode.cmd"
 ```
 
-On Linux and macOS, the launcher is under `bin` in your chosen prefix. This package is not published to npm.
+On Linux, macOS and Termux, the launcher is under `bin` in your chosen prefix. This package is not published to npm.
+
+### Install on Android / Termux
+
+Use the [official Termux installation instructions](https://github.com/termux/termux-app#installation).
+Put the downloaded archive in Termux's private home directory. From that directory:
+
+```sh
+pkg update
+pkg install nodejs-lts npm git
+npm install -g --offline --ignore-scripts ./scopecode-0.7.0-beta.2.tgz
+scopecode --doctor
+scopecode --project --no-intro
+```
+
+Termux's [Node.js LTS package](https://github.com/termux/termux-packages/blob/master/packages/nodejs-lts/build.sh) lists npm separately.
+If `scopecode` reports a missing interpreter, invoke the installed CLI directly:
+`node "$(npm root -g)/scopecode/bin/scopecode.mjs" --project --no-intro`.
+Use a project under `$HOME` where possible; Android shared storage has different file permissions and may not support Git workflows reliably.
+No root, PRoot, QEMU, or native npm module is needed for the core CLI.
+The VM and its graphical viewer are not supported in native Termux.
+
+Use **Ctrl+G** on the preview screen to approve once when your mobile keyboard has no F8 key. **Ctrl+P** opens commands, including Paste, and **Ctrl+R** opens project chats. Android text paste works from the Termux app menu without an add-on. For the optional `/paste` command, install the matching [Termux:API add-on](https://github.com/termux/termux-api) and `pkg install termux-api`, then use it with Termux in the foreground. An unavailable or restricted clipboard falls back to terminal paste; no background reads.
 
 ## Terminal controls
 
 - **Ctrl+P / F1**: command palette. **Tab** from an empty draft: switch workflow mode. **Shift+Tab**: separate permission menu. **F2**: paste text from the clipboard. **Ctrl+J**: insert a new line.
-- **Enter / F4**: preview the exact text. **Esc** returns to the draft. **F8** sends one approved request. No attachments or screen frames are sent to the model.
+- **Enter / F4**: preview the exact text. **Esc** returns to the draft. **F8 / Ctrl+G** sends one approved request from the preview. No attachments or screen frames are sent to the model.
 - **Page Up / Page Down** and **mouse wheel**: scroll the activity or preview. Click **[+] Building** or **[+] Thinking** to open or close details. **Ctrl+T** toggles the latest step. Building shows request preparation. Thinking shows only a summary explicitly returned by the provider, if any. Hidden reasoning is not read from the response or displayed.
 - `/creator`, `/modes`, `/mode NAME`, and `/settings` customize workflows and appearance. `/set layout compact` hides the side panel, and narrow terminals collapse it automatically. The default Graphite palette is black, white and gray. The opening art stays ASCII, then a short loading line pauses for one second at 99% and displays Completed! at 100%. The main screen keeps a compact version of the startup mark and wordmark in the upper-left corner. Try `/set theme orbit` for the previous cyan palette or set `NO_COLOR=1` for a monochrome terminal.
 - `/model ID`, `/effort low`, `/budget 12000`, `/auto off`, and `/context` adjust or inspect the current request. `/intro` replays the optional opening animation.
 
 ## Context and model API
 
-Run from the project or use `--root DIR`. Pin an exact range with `@src/main.js#L15-L35` or `@"folder with spaces/file.js"#L3-L7`. Local auto-selection can be disabled. Git ignore rules, `.scopeignore`, link checks, and credential-pattern detection reduce accidental context inclusion; they do not detect every secret. Review the preview before sending.
+Run from the project or use `--root DIR`. Pin an exact range with `@src/main.js#L15-L35` or `@"folder with spaces/file.js"#L3-L7`. Local auto-selection can be disabled. Git ignore rules, `.scopeignore`, link checks, and credential-pattern detection reduce accidental context inclusion; they do not detect every secret. Scope keeps the selected project root even when it is below a larger Git checkout. If Git cannot verify exclusions in a detected checkout, Scope withholds project excerpts. In a plain directory the local filters and `.scopeignore` still apply. Review the preview before sending.
 
 Set a provider model with `/model MODEL_ID`. For a compatible service use `/set endpoint https://example.com/v1/chat/completions`. Use the `SCOPE_CODE_API_KEY` environment variable or, on the official OpenAI endpoint, `OPENAI_API_KEY`. No automatic retries, redirects, project uploads, or tool execution from raw model text. The text limit, output token limit, and session call limit are distinct and are not a monetary cap.
 
@@ -38,7 +60,7 @@ Launch overrides: `--root`, `--model`, `--effort`, `--mode`, `--context-bytes`, 
 
 ## Sandbox
 
-The guest is a separate Alpine x86-64 VM. Install QEMU first (`qemu-system-x86_64` and `qemu-img` in PATH).
+The guest is a separate Alpine x86-64 VM for desktop hosts. Native Android/Termux runs the core CLI only, without the VM or viewer. Install QEMU first (`qemu-system-x86_64` and `qemu-img` in PATH).
 
 At first launch, choose whether to install the sandbox. If you accept, choose disk capacity first and then enter a new or empty storage folder. Press Enter at the folder prompt to skip without creating a sandbox. From an existing profile, use `scopecode --setup-sandbox` to open this wizard. If you already know the path, you can also run:
 
@@ -58,7 +80,7 @@ scopecode sandbox open --dir "./Scope Guest"
 
 The optional setup script runs once as root **inside the guest**. Choose the guest directory and override the suggested resources with `--ram` (MiB), `--cores`, and `--disk` (GiB, sparse). A 6 GiB host is suggested 1024 MiB and one vCPU. Provisioning verifies the pinned Alpine ISO and installs signed guest packages, including Chromium Headless Shell, Node.js, npm, Python, pip, Bash, Make, unzip, BusyBox extras, curl, Git, jq, ripgrep (rg), file, UFW, iptables, nftables and DejaVu fonts. Already-created guests are reused, not upgraded automatically; choose a new folder for the expanded starter set. Normal boots have no NIC, shared host directories, or host clipboard access. An explicitly approved Public Web session has only a restricted HTTP/HTTPS bridge.
 
-In the sandbox terminal, run `view` for a separate, read-only screen window with no controls. The view stays local. The viewer is a separate OS window. Set `SCOPE_VIEW_CHROMIUM` to a graphical Chromium executable if needed. On Linux, Python 3 with Tk can provide a native fallback or be selected explicitly with `SCOPE_VIEW_NATIVE=1`. The private URL can also be opened manually in its own window. `tools` lists the included guest operations, such as memory/disk diagnostics and the local headless browser demo; use `run guest.os-tools` to see installed binaries, and `run guest.node` or `run guest.python` for versions. These are guest terminal tools, not tools the model can call autonomously. `permissions` opens the sandbox's own menu; `permissions status` shows the active mode.
+In the sandbox terminal, run `view` for a separate, read-only screen window with no controls. The view stays local. The viewer is a separate OS window. Set `SCOPE_VIEW_CHROMIUM` to a graphical Chromium executable if needed. On Linux, Python 3 with Tk can provide a native fallback or be selected explicitly with `SCOPE_VIEW_NATIVE=1`. Use `view link` to open the private URL manually in its own window. `tools` lists the included guest operations, such as memory/disk diagnostics and the local headless browser demo; use `run guest.os-tools` to see installed binaries, and `run guest.node` or `run guest.python` for versions. These are guest terminal tools, not tools the model can call autonomously. `permissions` opens the sandbox's own menu; `permissions status` shows the active mode.
 
 | Permission mode | What it does |
 |---|---|
@@ -72,9 +94,21 @@ No permission mode grants host shell, host desktop, shared host folders, guest n
 
 ## Platform and checks
 
-Targets: Windows 10/11, Linux (glibc or musl), and macOS on Intel or Apple Silicon with a supported Node build. Clipboard adapters: standard PowerShell on Windows, pbpaste on macOS, and wl-paste/xclip/xsel on Linux. Ordinary terminal text paste works without these adapters.
+The core targets Linux (glibc or musl), Windows 10/11, macOS on Intel or Apple Silicon, and native Termux on Android when the platform has a compatible Node build. Use a supported Node LTS from your platform (prefer 22/24). The CLI itself has no npm runtime dependencies and does not check Linux distro names.
 
-`npm test` exercises the terminal, context boundaries, mouse handling and permission rules. This release's live UI demo was recorded in a Linux terminal with a local mock API. It does not imply a Windows/macOS or paid API run. The cross-platform CI matrix is included in the source.
+| Host | Optional clipboard helpers |
+| --- | --- |
+| Debian, Ubuntu and derivatives | `apt install wl-clipboard` (Wayland) or `apt install xclip` (X11) |
+| Fedora | `dnf install wl-clipboard` (Wayland) or `dnf install xclip` (X11) |
+| Arch and derivatives | `pacman -S wl-clipboard` (Wayland) or `pacman -S xclip` (X11) |
+| Alpine | `apk add wl-clipboard` (Wayland) or `apk add xclip` (X11) |
+| macOS | Built-in `pbpaste` |
+| Windows | Built-in Windows PowerShell |
+| Native Termux | Optional matching add-on and `termux-api` package |
+
+The terminal's normal text paste works without these helpers. `scopecode --doctor` reports installed helpers without launching them, reading clipboard content, or using the network.
+
+`npm test` exercises the terminal, context boundaries, mouse handling, and permission rules. The included CI configuration covers Ubuntu, Debian, Alpine, Fedora, Arch, Windows and macOS. A matrix entry is not a report of a completed test run. Android platform handling is exercised with a simulated runtime in this suite; an actual Android/Termux device test is separate.
 
 ## Provider presets
 
@@ -97,7 +131,7 @@ scopecode skills list
 scopecode skills show review-plan
 ```
 
-In a session, open `/skills` or use `/skill review-plan`. Use `/skill off` to turn it off. Only Markdown is copied, never scripts, and no remote downloads are performed. Installation does not activate a skill. An active skill appears as local reference text in the exact preview, consumes the text budget, and is not sent until F8. It does not grant tool permissions.
+In a session, open `/skills` or use `/skill review-plan`. Use `/skill off` to turn it off. Only Markdown is copied, never scripts, and no remote downloads are performed. Installation does not activate a skill. An active skill appears as local reference text in the exact preview, consumes the text budget, and is not sent until F8 or Ctrl+G on the preview. It does not grant tool permissions.
 
 ## Sandbox network and secrets
 
@@ -136,4 +170,4 @@ Inside the terminal you can use `/project PATH` to switch folders.
 `/chats` (Ctrl+R) lists local conversations for the current project, pinned first and
 then most recently used. Use `/chat new [TITLE]`, `/chat rename TITLE`, `/chat pin`, and
 `/chat unpin`. The visible transcript is stored locally; switching or reopening a chat
-does not send chat history to the provider. Only the text in the F8 preview leaves Scope Code.
+does not send chat history to the provider. Only the approved text in the request preview leaves Scope Code.

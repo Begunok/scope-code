@@ -18,7 +18,7 @@ const tmp=t=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'scope-node-'));t.a
 const cli=(...a)=>spawnSync(process.execPath,['bin/scopecode.mjs',...a],{encoding:'utf8'});
 
 test('npm entry point version, arguments, and non-interactive behavior',()=>{
- assert.equal(cli('--version').stdout.trim(),'scopecode 0.7.0-beta.1');
+ assert.equal(cli('--version').stdout.trim(),'scopecode '+JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version);
  assert.equal(cli('--intro','--no-intro').status,2);
  assert.match(cli('--intro').stdout,/interactive terminal required/);
  assert.doesNotMatch(cli('--intro').stdout,/\x1b/);
