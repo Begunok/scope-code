@@ -49,7 +49,7 @@ async function shell(p){console.log('Scope Code  '+VERSION+'\nOffline preview. T
 export async function main(argv=process.argv.slice(2)){
  if(argv[0]==='sandbox'){try{const {command}=await import('../lib/sandbox/entry.mjs');return await command(argv.slice(1),{ask,profile:new Profile(configPath())});}catch(e){console.error('Scope sandbox: '+e.message);return 1;}}
  let opts;try{opts=args(argv);}catch(e){console.error(e.message);return 2;}if(opts.help){console.log(HELP);return 0;}if(opts.version){console.log('scopecode '+VERSION);return 0;}
- if(opts.doctor){const adapters=clipboardBackends();console.log('Scope Code '+VERSION+' | '+process.platform+' '+process.arch+' | Node '+process.version);console.log('Clipboard adapters: '+(adapters.join(', ')||'none detected; terminal paste / PNG files still available'));console.log('Diagnostics did not read the clipboard or use the network.');return 0;}
+ if(opts.doctor){const adapters=clipboardBackends();console.log('Scope Code '+VERSION+' | '+process.platform+' '+process.arch+' | Node '+process.version);console.log('Clipboard adapters: '+(adapters.join(', ')||'none detected; terminal text paste still available'));console.log('Diagnostics did not read the clipboard or use the network.');return 0;}
  try{if(!fs.statSync(opts.root).isDirectory())throw Error();}catch{console.error('--root must be an existing directory');return 2;}
  if(!process.stdin.isTTY||!process.stdout.isTTY){console.log('Scope Code '+VERSION+' (interactive terminal required)');return 0;}
  const p=configPath();let intro=opts.intro??lookup(p).intro;

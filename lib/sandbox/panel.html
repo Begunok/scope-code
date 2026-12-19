@@ -1,13 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scope // Computer Use</title><link rel="stylesheet" href="/panel.css"></head>
-<body><div class="app"><header><div><b>Scope Code</b> <span class="dim">/ Computer Use</span></div><span class="online" id="signal">● CONNECTING</span></header>
-<main><section class="left"><div class="title"><div><small>WORKSPACE / 01</small><h1 id="display-title">Sandbox display</h1></div><button id="back-display" hidden>Back to live VM</button><span class="pill" id="machine">Alpine VM</span></div>
-<div class="viewport" id="viewport"><img id="frame" alt="Live display of the Scope virtual machine" draggable="false"><div id="cursor" aria-hidden="true"><svg width="25" height="33" viewBox="0 0 25 33"><path d="M3 2.5Q2.2 1.8 2.4 4.4L3.2 29.4Q3.3 31.1 4.9 29.7L10.4 23L15.5 30.6Q16.3 31.8 17.6 31L20.2 29.4Q21.4 28.5 20.5 27.2L16 19.7L23 18.4Q24.7 18 23.2 16.7Z" stroke="#f4f7fa" stroke-width="1.15" fill="#090b0e"/></svg><b>Scope</b></div></div>
-<div class="caption"><span>● VM display only</span><span>No host cursor movement • No screen highlighting</span></div>
-<div id="staged" class="staged" hidden><div><small>PENDING GUEST ACTION</small><p id="candidate"></p></div><div class="buttons"><button id="cancel">Cancel</button><button class="primary" id="approve">Approve once</button></div></div>
-</section>
-<aside><section><small>SESSION POLICY</small><h2>Private by default</h2><dl><div><dt>Network</dt><dd>Off</dd></div><div><dt>Host folders</dt><dd>None mounted</dd></div><div><dt>Input</dt><dd>Guest only</dd></div></dl></section>
-<section><small>GUEST TOOLBOX</small><h2>Run inside Alpine</h2><select id="tools" aria-label="Guest tool"></select><button id="stage-tool">Stage tool</button><pre id="output">Results will appear here.</pre></section>
-<section><small>OPTIONAL MODEL</small><h2>Propose an action</h2><p id="destination">No model selected.</p><label for="goal" class="sr">Goal</label><input id="goal" placeholder="Describe one guest action" maxlength="500"><button id="plan" disabled>Send one guest screenshot</button></section>
-<section><button class="stop" id="stop">Stop VM</button><p id="notice" aria-live="polite"></p></section></aside></main></div>
-<script type="module" src="/panel.js"></script></body></html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scope — Guest display</title><link rel="stylesheet" href="/panel.css"></head>
+<body><img id="frame" alt="" draggable="false" hidden><script type="module" src="/panel.js"></script></body></html>

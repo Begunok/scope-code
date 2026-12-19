@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Scope offline registration demo</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+</head><body>
+<h1>Offline registration test</h1>
+<p>Local fixture only. No account is created. No network request is made.</p>
+<form>
+<label>Display name <input id="name" required></label>
+<label>Email <input id="email" type="email" required></label>
+<button type="submit">Register test user</button>
+</form>
+<output id="result">Waiting for test submission.</output>
+<script>
+'use strict';
+const form=document.querySelector('form');
+const name=document.getElementById('name');
+const email=document.getElementById('email');
+const result=document.getElementById('result');
+form.addEventListener('submit',event=>{
+ event.preventDefault();
+ if(name.value==='Scope Demo' && email.value==='scope@example.invalid'){
+  result.textContent='SCOPE_DEMO_ACCEPTED: Scope Demo / scope@example.invalid';
+  result.setAttribute('data-submit','validated');
+ }
+});
+if(location.hash==='#run-local-demo'){
+ name.value='Scope Demo'; email.value='scope@example.invalid'; form.requestSubmit();
+}
+</script>
+</body></html>
