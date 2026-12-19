@@ -1,4 +1,4 @@
-# Scope Code 0.6.7
+# Scope Code 0.7.0-beta.1
 
 An original, text-first terminal coding harness. Requires **Node.js 20+** and npm. No npm runtime dependencies.
 
@@ -7,14 +7,14 @@ An original, text-first terminal coding harness. Requires **Node.js 20+** and np
 From the directory containing the archive:
 
 ```sh
-npm install -g ./scopecode-0.6.7.tgz
+npm install -g ./scopecode-0.7.0-beta.1.tgz
 scopecode
 ```
 
 Choose the install directory with `--prefix`. In PowerShell, for example:
 
 ```powershell
-npm install -g --prefix "D:\Scope Code" .\scopecode-0.6.7.tgz
+npm install -g --prefix "D:\Scope Code" .\scopecode-0.7.0-beta.1.tgz
 & "D:\Scope Code\scopecode.cmd"
 ```
 
@@ -40,11 +40,13 @@ Launch overrides: `--root`, `--model`, `--effort`, `--mode`, `--context-bytes`, 
 
 The guest is a separate Alpine x86-64 VM. Install QEMU first (`qemu-system-x86_64` and `qemu-img` in PATH).
 
-At first launch, enter a new empty sandbox folder to set it up, or press Enter to skip. To do the same from an existing profile:
+At first launch, choose whether to install the sandbox. If you accept, choose disk capacity first and then enter a new or empty storage folder. Press Enter at the folder prompt to skip without creating a sandbox. From an existing profile, use `scopecode --setup-sandbox` to open this wizard. If you already know the path, you can also run:
 
 ```sh
 scopecode --sandbox-dir "./Scope Guest"
 ```
+
+Before installation, choose its size in GiB. **Minimal required: 4 GiB; Recommended: 8 GiB.** This is a sparse capacity limit, not an upfront allocation. Use `--sandbox-disk GIB` to set it explicitly for a new folder.
 
 At **60%** the bar shows **Installing sandbox…** while QEMU provisions Alpine, downloads and installs signed guest packages, and runs any supplied guest-only setup. The bar cannot advance until the ready manifest is written. A failed install stops startup without displaying Completed; it does not erase the selected folder. To retry, choose a new empty folder. A previously prepared sandbox is reused. `--sandbox-iso FILE` uses a local copy of the pinned ISO (still verified); `--sandbox-setup FILE` supplies the optional script. `--no-intro` skips the ASCII animation, not the requested install.
 
@@ -54,9 +56,9 @@ scopecode sandbox create --dir "./Scope Guest" --setup ./setup.sh
 scopecode sandbox open --dir "./Scope Guest"
 ```
 
-The optional setup script runs once as root **inside the guest**. Choose the guest directory and override the suggested resources with `--ram` (MiB), `--cores`, and `--disk` (GiB, sparse). A 6 GiB host is suggested 1024 MiB and one vCPU. Provisioning verifies the pinned Alpine ISO and installs signed guest packages, including Chromium Headless Shell, BusyBox extras, curl, Git, jq, ripgrep (rg), file and DejaVu fonts. Normal boots have no NIC, shared host directories, or host clipboard access.
+The optional setup script runs once as root **inside the guest**. Choose the guest directory and override the suggested resources with `--ram` (MiB), `--cores`, and `--disk` (GiB, sparse). A 6 GiB host is suggested 1024 MiB and one vCPU. Provisioning verifies the pinned Alpine ISO and installs signed guest packages, including Chromium Headless Shell, Node.js, npm, Python, pip, Bash, Make, unzip, BusyBox extras, curl, Git, jq, ripgrep (rg), file, UFW, iptables, nftables and DejaVu fonts. Already-created guests are reused, not upgraded automatically; choose a new folder for the expanded starter set. Normal boots have no NIC, shared host directories, or host clipboard access. An explicitly approved Public Web session has only a restricted HTTP/HTTPS bridge.
 
-In the sandbox terminal, run `view` for a separate, read-only screen window with no controls. The view stays local. If no graphical Chromium can be started automatically, set `SCOPE_VIEW_CHROMIUM` to a GUI Chromium executable or open the printed private URL in a separate window. `tools` lists the included guest operations, such as memory/disk diagnostics and the local headless browser demo; use `run guest.os-tools` to see installed binaries. These are guest terminal tools, not tools the model can call autonomously. `permissions` opens the sandbox's own menu; `permissions status` shows the active mode.
+In the sandbox terminal, run `view` for a separate, read-only screen window with no controls. The view stays local. The viewer is a separate OS window. Set `SCOPE_VIEW_CHROMIUM` to a graphical Chromium executable if needed. On Linux, Python 3 with Tk can provide a native fallback or be selected explicitly with `SCOPE_VIEW_NATIVE=1`. The private URL can also be opened manually in its own window. `tools` lists the included guest operations, such as memory/disk diagnostics and the local headless browser demo; use `run guest.os-tools` to see installed binaries, and `run guest.node` or `run guest.python` for versions. These are guest terminal tools, not tools the model can call autonomously. `permissions` opens the sandbox's own menu; `permissions status` shows the active mode.
 
 | Permission mode | What it does |
 |---|---|
@@ -73,3 +75,65 @@ No permission mode grants host shell, host desktop, shared host folders, guest n
 Targets: Windows 10/11, Linux (glibc or musl), and macOS on Intel or Apple Silicon with a supported Node build. Clipboard adapters: standard PowerShell on Windows, pbpaste on macOS, and wl-paste/xclip/xsel on Linux. Ordinary terminal text paste works without these adapters.
 
 `npm test` exercises the terminal, context boundaries, mouse handling and permission rules. This release's live UI demo was recorded in a Linux terminal with a local mock API. It does not imply a Windows/macOS or paid API run. The cross-platform CI matrix is included in the source.
+
+## Provider presets
+
+```sh
+scopecode providers list
+scopecode providers use openrouter
+scopecode providers login openrouter
+scopecode providers use opencode-zen
+scopecode providers use opencode-go
+scopecode providers use custom https://example.com/v1/chat/completions
+```
+
+Inside the terminal use `/providers` or `/provider ID`. Choose the model separately with `/model ID`. OpenRouter's documented OAuth flow is for OpenRouter only; the returned key is held for that CLI session, not written to the profile. Other presets expect the provider's supported API key in the named environment variable. Chat subscriptions are not interchangeable with API keys.
+
+## Local skills
+
+```sh
+scopecode skills install ./examples/skills/review-plan
+scopecode skills list
+scopecode skills show review-plan
+```
+
+In a session, open `/skills` or use `/skill review-plan`. Use `/skill off` to turn it off. Only Markdown is copied, never scripts, and no remote downloads are performed. Installation does not activate a skill. An active skill appears as local reference text in the exact preview, consumes the text budget, and is not sent until F8. It does not grant tool permissions.
+
+## Sandbox network and secrets
+
+The guest starts without a network interface by default. The sandbox HTTPS policy supports manual requests from the host-side sandbox terminal:
+
+```sh
+scopecode sandbox settings --dir "./Scope Guest" show
+scopecode sandbox settings --dir "./Scope Guest" allow api.example.com
+scopecode sandbox settings --dir "./Scope Guest" network allowlist
+scopecode sandbox settings --dir "./Scope Guest" secret api.example.com Authorization SCOPE_HTTP_SECRET_EXAMPLE
+scopecode sandbox http --dir "./Scope Guest" GET https://api.example.com/status
+```
+
+The default is offline. Allowlist HTTPS uses exact approved host names, re-checks the firewall policy at the time of use, and asks before each request. Only GET and HEAD are supported. Private IP destinations and redirects are refused. A secret setting stores only an environment variable **name**; set the value outside Scope Code. Secret values are not put into the VM, context preview, model requests, or settings files. Authenticated responses print status only.
+
+
+### Guest Public Web
+
+Choose `public-web` via `scopecode sandbox network --dir DIR`, then start
+`scopecode sandbox open --dir DIR --public-web` and confirm that session. In this mode the
+guest can reach public IPv4 web endpoints through Scope's bounded HTTP/HTTPS bridge. It is not raw Internet access:
+no direct routing, no host/LAN/private destinations, no arbitrary ports, and no host credentials.
+Use `fetch https://host/path` in the sandbox terminal for an explicit guest HTTPS fetch.
+A changed firewall policy stops the guest bridge until the next opt-in session.
+The default VM boot stays offline; terminal allowlist/HTTP-secret policy remains separate.
+UFW and nftables are installed on new guests; they are not enabled automatically
+and do not replace the host-side restricted bridge.
+
+## Project folders and local chats
+
+Type a project path with `scopecode --project` or pass `--root DIR`.
+On Windows, `--pick-project` opens the native folder picker; typing `browse` at the
+project prompt also opens it. Canceling does not create folders or modify your project.
+Inside the terminal you can use `/project PATH` to switch folders.
+
+`/chats` (Ctrl+R) lists local conversations for the current project, pinned first and
+then most recently used. Use `/chat new [TITLE]`, `/chat rename TITLE`, `/chat pin`, and
+`/chat unpin`. The visible transcript is stored locally; switching or reopening a chat
+does not send chat history to the provider. Only the text in the F8 preview leaves Scope Code.

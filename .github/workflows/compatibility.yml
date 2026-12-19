@@ -1,0 +1,54 @@
+name: Scope Code compatibility
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, ubuntu-24.04-arm, windows-2022, windows-11-arm, macos-15-intel, macos-15]
+        node: [22, 24]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm test
+      - run: node bin/scopecode.mjs --doctor
+      - run: npm pack --ignore-scripts
+      - run: npm install -g --offline --ignore-scripts --prefix "local prefix" ./scopecode-0.7.0-beta.1.tgz
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          & ".\local prefix\scopecode.cmd" --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - if: runner.os != 'Windows'
+        run: '"./local prefix/bin/scopecode" --version'
+  libc:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: node:22-bookworm
+            env: Debian / glibc
+          - image: node:24-trixie
+            env: Debian / glibc
+          - image: node:22-alpine
+            env: Alpine / musl
+    name: ${{ matrix.env }} - ${{ matrix.image }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          docker run --rm -v "$PWD:/src:ro" "${{ matrix.image }}" sh -ec '
+            cp -R /src /tmp/scope && cd /tmp/scope
+            npm test
+            npm pack --ignore-scripts
+            npm install -g --offline --ignore-scripts --prefix /tmp/installed ./scopecode-0.7.0-beta.1.tgz
+            /tmp/installed/bin/scopecode --doctor
+          '
