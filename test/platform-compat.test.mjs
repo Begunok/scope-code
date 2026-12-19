@@ -41,9 +41,9 @@ test('native Termux prefers text API and falls back without reading anything imp
  assert.throws(()=>readClipboard({...options,exec:()=>Buffer.alloc(MAX_TEXT+1)}),/size limit/);
 });
 
-test('clipboard helper is resolved from an absolute path and receives no API key',{skip:process.platform!=='linux'||process.execPath.includes(' ')},t=>{
+test('clipboard helper is resolved from an absolute path and receives no API key',{skip:process.platform!=='linux'},t=>{
  const dir=tmp(t),helper=path.join(dir,'termux-clipboard-get');
- fs.writeFileSync(helper,'#!'+process.execPath+'\nprocess.stdout.write(process.env.SCOPE_CODE_API_KEY ? "unexpected key" : "fixture text");\n',{mode:0o700});
+ fs.writeFileSync(helper,'#!/bin/sh\nif [ -n "$SCOPE_CODE_API_KEY" ]; then printf "unexpected key"; else printf "fixture text"; fi\n',{mode:0o700});
  const env={PATH:'.'+path.delimiter+dir,SCOPE_CODE_API_KEY:'synthetic-fixture-key'};
  assert.deepEqual(readClipboard({platform:'android',env}),['text','fixture text']);
 });

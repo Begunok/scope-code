@@ -4,8 +4,9 @@ Scope Code requires Node.js 20.3 or newer. Use a currently maintained Node relea
 
 | Environment | beta.2 verification |
 | --- | --- |
-| Debian 13 (x86-64, glibc, Node 24) | Full test suite, including a real PTY and local npm package smoke test |
-| Alpine 3.25.1 (x86-64, musl, Node 26) | Full test suite and real PTY in an official Alpine userspace on a Linux host |
+| Debian 13 (x86-64, glibc, Node 24) | 70 tests passed, including a real PTY; local npm package installed and launched |
+| Alpine 3.25.1 (x86-64, musl, Node 26) | 70 tests passed, including a real PTY; local npm package installed and launched in an official Alpine userspace |
+| Ubuntu Base 24.04.5 (x86-64, glibc, Node 24) | 69 tests passed; the one Git-dependent test skipped on the bare image without Git. Real PTY and local npm package smoke test passed. |
 | Native Android Termux | Platform adapter and launch rules tested by simulation; not run on an Android device. The QEMU sandbox and screen viewer are unsupported on native Termux. |
 | Other Linux | Broader CI targets, not verified here. See the workflow for the Ubuntu, Debian, Alpine, Fedora and Arch matrix. Linux without a graphical clipboard adapter can use the terminal's own paste. |
 | Windows and macOS | Available as compatibility targets; no native beta.2 runs verified here. |

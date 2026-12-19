@@ -108,7 +108,7 @@ The core targets Linux (glibc or musl), Windows 10/11, macOS on Intel or Apple S
 
 The terminal's normal text paste works without these helpers. `scopecode --doctor` reports installed helpers without launching them, reading clipboard content, or using the network.
 
-`npm test` exercises the terminal, context boundaries, mouse handling, and permission rules. The included CI configuration covers Ubuntu, Debian, Alpine, Fedora, Arch, Windows and macOS. A matrix entry is not a report of a completed test run. Android platform handling is exercised with a simulated runtime in this suite; an actual Android/Termux device test is separate.
+`npm test` exercises the terminal, context boundaries, mouse handling, and permission rules. The included CI configuration covers Ubuntu, Debian, Alpine, Fedora, Arch, Windows and macOS. A matrix entry is not a report of a completed test run; see [Compatibility and verification](COMPATIBILITY.md) for what was run. Android platform handling is exercised with a simulated runtime in this suite; an actual Android/Termux device test is separate.
 
 ## Provider presets
 
