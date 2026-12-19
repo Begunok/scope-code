@@ -1,0 +1,1 @@
+{"name":"scopecode","version":"0.5.0","description":"Scope Code terminal coding harness","type":"module","bin":{"scopecode":"bin/scopecode.mjs"},"files":["bin","lib","README.md"],"engines":{"node":">=20"},"scripts":{"test":"node --test"},"private":true}
