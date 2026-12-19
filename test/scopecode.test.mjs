@@ -11,14 +11,14 @@ import {collect} from '../lib/context.mjs';
 import {readClipboard,clipboardBackends,windowsPowerShell} from '../lib/clipboard.mjs';
 import {createPlan,invoke} from '../lib/provider.mjs';
 import {Desk,Editor} from '../lib/tui.mjs';
-import {frame,terminalPixels} from '../lib/intro.mjs';
+import {frame,terminalBricks,playLoading} from '../lib/intro.mjs';
 
 const PIX=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWsYAAAAASUVORK5CYII=','base64');
 const tmp=t=>{const dir=fs.mkdtempSync(path.join(os.tmpdir(),'scope-node-'));t.after(()=>fs.rmSync(dir,{recursive:true,force:true}));return dir;};
 const cli=(...a)=>spawnSync(process.execPath,['bin/scopecode.mjs',...a],{encoding:'utf8'});
 
 test('npm entry point version, arguments, and non-interactive behavior',()=>{
- assert.equal(cli('--version').stdout.trim(),'scopecode 0.6.4');
+ assert.equal(cli('--version').stdout.trim(),'scopecode 0.6.5');
  assert.equal(cli('--intro','--no-intro').status,2);
  assert.match(cli('--intro').stdout,/interactive terminal required/);
  assert.doesNotMatch(cli('--intro').stdout,/\x1b/);
@@ -125,7 +125,7 @@ test('TUI rejects image attachments and leaves the draft unchanged',async t=>{
 });
 
 test('mouse clicks on steps expand details; mouse never submits; wheel scrolls',async t=>{
- const d=new Desk(new Profile(path.join(tmp(t),'settings.json')),process.cwd(),'0.6.4',{output:{write:()=>{},columns:112,rows:42},api:()=>{throw Error('unexpected network');}});
+ const d=new Desk(new Profile(path.join(tmp(t),'settings.json')),process.cwd(),'0.6.5',{output:{write:()=>{},columns:112,rows:42},api:()=>{throw Error('unexpected network');}});
  d.logStep('Building','Actual request details');
  d.logStep('Thinking','A published summary');
  d.render();
@@ -147,7 +147,7 @@ test('mouse clicks on steps expand details; mouse never submits; wheel scrolls',
 test('responsive ANSI skin shows mark at wide sizes and leaves narrow input usable',t=>{
  for(const [columns,rows] of [[112,39],[62,21],[33,12]]){
   let raw='';
-  const d=new Desk(new Profile(path.join(tmp(t),'settings.json')),process.cwd(),'0.6.4',{output:{write:s=>raw+=s,columns,rows}});
+  const d=new Desk(new Profile(path.join(tmp(t),'settings.json')),process.cwd(),'0.6.5',{output:{write:s=>raw+=s,columns,rows}});
   d.editor.insert('Draft text');
   d.render();
   assert.match(raw,/Scope Code/);
@@ -159,7 +159,7 @@ test('responsive ANSI skin shows mark at wide sizes and leaves narrow input usab
    assert.ok(title);assert.ok(Math.abs(title.indexOf('Scope Code')+(title.trim().length/2)-(columns-1)/2)<=1);
    assert.ok(raw.split(/\x1b\[\d+;1H/).map(x=>x.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'')).some(x=>/> Draft text_.*BUILD/.test(x)));
   }
-  if(columns>=78){assert.match(raw,process.env.NO_COLOR?/#+/:/[█▄▀]/);assert.match(raw,/CONTEXT/);if(!process.env.NO_COLOR)assert.match(raw,/48;2;26;23;36/);}
+  if(columns>=78){assert.match(plain,/■ ■/);assert.doesNotMatch(plain,/[█▄▀]/);assert.match(raw,/CONTEXT/);if(!process.env.NO_COLOR)assert.match(raw,/48;2;19;19;19/);}
   else assert.doesNotMatch(raw,/CONTEXT/);
  }
 });
@@ -173,7 +173,7 @@ test('incomplete mouse escape sequences decode across chunks',()=>{
 
 test('Shift+Tab opens a separate permissions menu and persists only the guest preference',async t=>{
  const p=new Profile(path.join(tmp(t),'profile.json'));
- const d=new Desk(p,process.cwd(),'0.6.4',{output:{write:()=>{}}});
+ const d=new Desk(p,process.cwd(),'0.6.5',{output:{write:()=>{}}});
  assert.equal(p.get('permissions'),'ask');
  const [k,v]=new Decoder().feed('\x1b[Z')[0];
  await d.handle(k,v);assert.equal(d.menu,'permissions');
@@ -182,12 +182,19 @@ test('Shift+Tab opens a separate permissions menu and persists only the guest pr
  assert.equal(d.calls,0);assert.equal(d.menu,'');
 });
 
-test('terminal mark uses flat colored bricks with negative space at both sizes',()=>{
- for(const size of [9,13]){
-  const art=terminalPixels(size);
-  const values=art.flat(2);
-  assert.ok(art.length>=5);
+test('the static logomark uses separately placed square bricks at both sizes',()=>{
+ for(const size of [false,true]){
+  const art=terminalBricks(size);
+  assert.ok(art.length>=6);
   assert.ok(art.every(row=>row.length===art[0].length));
-  for(const sample of [null,0,1,2])assert.ok(values.includes(sample));
+  for(const sample of ['.','W','L','D'])assert.ok(art.join('').includes(sample));
  }
+});
+
+test('ASCII startup loading waits one second at 99% before Completed',async()=>{
+ const records=[];
+ await playLoading({columns:80,rows:28,write:x=>records.push(x),pause:async n=>records.push(n)});
+ assert.match(records.at(-4),/Loading.*99%/);
+ assert.equal(records.at(-3),1000);
+ assert.match(records.at(-2),/100% Completed!/);
 });
