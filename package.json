@@ -1,1 +1,1 @@
-{"name":"scopecode","version":"0.6.3","description":"Scope Code terminal coding harness","type":"module","bin":{"scopecode":"bin/scopecode.mjs"},"files":["bin","lib","examples","README.md"],"engines":{"node":">=20"},"scripts":{"test":"node --test"},"private":true}
+{"name":"scopecode","version":"0.6.4","description":"Scope Code terminal coding harness","type":"module","bin":{"scopecode":"bin/scopecode.mjs"},"files":["bin","lib","examples","README.md"],"engines":{"node":">=20"},"scripts":{"test":"node --test"},"private":true}
