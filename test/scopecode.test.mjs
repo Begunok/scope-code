@@ -87,7 +87,13 @@ test('terminal: first launch, multi-line paste, pinned context and clean exit',{
   function read(chunk){raw+=chunk.toString();if(raw.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g,'').includes(target)){clearTimeout(timer);proc.stdout.removeListener('data',read);resolve(raw);}}
   proc.stdout.on('data',read);read('');
  });
- await got('Play the ASCII intro');raw='';proc.stdin.write('n\r');await got('Install an offline sandbox during startup?');raw='';proc.stdin.write('\r');await got('> _');raw='';
+ await got('Install an offline sandbox during startup?');raw='';proc.stdin.write('\r');
+ await new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>{proc.stdout.removeListener('data',read);reject(Error('Missing ASCII intro frame'));},4000);
+  function read(chunk){raw+=chunk.toString();if(raw.includes('\x1b[H')){clearTimeout(timer);proc.stdout.removeListener('data',read);resolve();}}
+  proc.stdout.on('data',read);
+ });
+ proc.stdin.write('\x03');await got('> _');raw='';
  proc.stdin.write('\x1b[200~inspect @run.py#L2\nsecond line\x1b[201~');await got('second line');raw='';
  proc.stdin.write('\r');const review=await got('PINNED_LINE');assert.match(review,/REQUEST PREVIEW/);assert.doesNotMatch(review,/Sending this approved/);
  raw='';proc.stdin.write('\x1b');await got('second line_');proc.stdin.write('\x03');const exit=await new Promise(resolve=>proc.once('close',resolve));assert.equal(exit,0);

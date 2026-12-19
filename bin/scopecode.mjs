@@ -8,6 +8,7 @@ import {configPath,lookup,saveFile,Profile} from '../lib/config.mjs';
 import {animate,loadingOnly} from '../lib/intro.mjs';
 import {run} from '../lib/tui.mjs';
 import {clean} from '../lib/input.mjs';
+import {ScopeError,checkInstallArchive} from '../lib/diagnostics.mjs';
 import {clipboardBackends} from '../lib/clipboard.mjs';
 import {providerPresets,providerPreset,authorizeOpenRouter} from '../lib/providers.mjs';
 import {chooseProject,pickWindowsProject} from '../lib/project.mjs';
@@ -36,13 +37,17 @@ Scope Code terminal coding harness
   --intro       Play the intro once
   --no-intro    Skip the intro once
   --doctor      Show platform and available clipboard adapters
+  --archive FILE  With --doctor, check a downloaded .tgz without installing
   --version     Print version
   --help        Show help`;
 
+const inputError=message=>new ScopeError('INPUT_OPTION',message);
+const reportError=error=>console.error(error instanceof ScopeError?'['+error.code+'] '+error.message:'Scope Code: '+clean(error?.message??'Unexpected error.'));
 function args(a){const out={root:process.cwd()};for(let i=0;i<a.length;i++){const k=a[i];
  if(k==='-h'||k==='--help')out.help=true;
  else if(k==='--version')out.version=true;
  else if(k==='--doctor')out.doctor=true;
+ else if(k==='--archive'){const value=a[++i];if(!value||value.startsWith('--'))throw inputError('--archive needs a file path.');if(out.archive!==undefined)throw inputError('Specify --archive only once.');out.archive=value;}
  else if(k==='--plain')out.plain=true;
  else if(k==='--intro'||k==='--no-intro'){const intro=k==='--intro';if(out.intro!==undefined&&out.intro!==intro)throw Error('--intro and --no-intro cannot be used together.');out.intro=intro;}
  else if(k==='--no-auto-context')out.auto_context=false;
@@ -62,14 +67,14 @@ function args(a){const out={root:process.cwd()};for(let i=0;i<a.length;i++){cons
   if(k==='--mode'){if(!/^[a-z][a-z0-9_-]{0,23}$/.test(val))throw Error('Invalid mode name.');out.mode=val;}
   if(k==='--context-bytes'){const n=/^\d+$/.test(val)?Number(val):NaN;if(!Number.isInteger(n)||n<1024||n>240000)throw Error('Context limit must be between 1024 and 240000 bytes.');out.context_bytes=n;}
  }
- else if(k==='--root'){if(!a[i+1])throw Error('--root requires a directory.');out.root=a[++i];out.root_set=true;}
+ else if(k==='--root'){if(!a[i+1]||a[i+1].startsWith('--'))throw inputError('--root needs a directory.');out.root=a[++i];out.root_set=true;}
  else if(k.startsWith('--root=')){out.root=k.slice(7);out.root_set=true;if(!out.root)throw Error('--root requires a directory.');}
- else throw Error('Unknown option: '+k);
- }if(Number(Boolean(out.root_set))+Number(Boolean(out.ask_project))+Number(Boolean(out.pick_project))>1)throw Error('Choose one of --root, --project or --pick-project.');
+ else throw inputError('Unknown option. Run scopecode --help.');
+ }if(out.archive!==undefined&&!out.doctor)throw inputError('--archive requires --doctor.');
+ if(Number(Boolean(out.root_set))+Number(Boolean(out.ask_project))+Number(Boolean(out.pick_project))>1)throw Error('Choose one of --root, --project or --pick-project.');
  if(out.ask_sandbox&&out.sandbox_dir)throw Error('Choose either --setup-sandbox or --sandbox-dir.');
  if((out.sandbox_iso||out.sandbox_setup||out.sandbox_disk)&&!out.sandbox_dir&&!out.ask_sandbox)throw Error('Sandbox install options require --sandbox-dir or --setup-sandbox.');return out;}
 function ask(text){return new Promise(resolve=>{const r=createInterface({input:process.stdin,output:process.stdout});let complete=false;const finish=v=>{if(complete)return;complete=true;r.close();process.stdin.pause();resolve(v);};r.once('SIGINT',()=>finish(null));r.once('close',()=>finish(null));r.question(text,finish);});}
-function introPref(p,v){saveFile(p,{...lookup(p),intro:v});}
 function askSecret(prompt){
  return new Promise(resolve=>{
   process.stdout.write(prompt);
@@ -89,7 +94,7 @@ async function askDisk(){
   try{return diskChoice(reply);}catch(e){console.log(e.message);}
  }
 }
-async function shell(p){console.log('Scope Code  '+VERSION+'\nOffline preview. Type help to see commands.');while(true){const q=await ask('scope> ');if(q===null)return;const cmd=q.trim().toLowerCase();if(cmd==='exit'||cmd==='quit')return;if(cmd==='help')console.log('Commands: help, status, intro [on|off], exit');else if(cmd==='status')console.log('Offline. No API requests. No project files read.');else if(cmd==='intro')await animate();else if(cmd==='intro on'||cmd==='intro off'){try{introPref(p,cmd==='intro on');console.log('Startup animation: '+cmd.slice(6)+'.');}catch{console.log('Could not save preferences.');}}else if(cmd)console.log('Unknown command. Type help.');}}
+async function shell(){console.log('Scope Code  '+VERSION+'\nOffline preview. Type help to see commands.');while(true){const q=await ask('scope> ');if(q===null)return;const cmd=q.trim().toLowerCase();if(cmd==='exit'||cmd==='quit')return;if(cmd==='help')console.log('Commands: help, status, intro, exit');else if(cmd==='status')console.log('Offline. No API requests. No project files read.');else if(cmd==='intro')await animate();else if(cmd==='intro on'||cmd==='intro off')console.log('Use --no-intro to skip the animation for one launch.');else if(cmd)console.log('Unknown command. Type help.');}}
 export async function main(argv=process.argv.slice(2),providerSession){
  const android=isAndroidHost();
  if(argv[0]==='skills'){
@@ -123,23 +128,27 @@ export async function main(argv=process.argv.slice(2),providerSession){
   }catch(e){console.error('Scope provider: '+clean(e.message));return 1;}
  }
  if(argv[0]==='sandbox'){
-  if(android){const diagnostic=['doctor','help','--help','-h'].includes(argv[1]);(diagnostic?console.log:console.error)(androidSandboxNotice);return diagnostic?0:2;}
   try{const {command}=await import('../lib/sandbox/entry.mjs');return await command(argv.slice(1),{ask,profile:new Profile(configPath())});}catch(e){console.error('Scope sandbox: '+clean(e.message));return 1;}}
- let opts;try{opts=args(argv);}catch(e){console.error(clean(e.message));return 2;}if(opts.help){console.log(HELP);return 0;}if(opts.version){console.log('scopecode '+VERSION);return 0;}
- if(opts.doctor){const adapters=clipboardBackends();console.log('Scope Code '+VERSION+' | '+platformLabel()+' '+process.arch+' | Node '+process.version);console.log('Clipboard adapters: '+(adapters.join(', ')||'none detected; terminal text paste still available'));if(android)console.log(androidSandboxNotice);console.log('Diagnostics did not read the clipboard or use the network.');return 0;}
- if(android&&(opts.ask_sandbox||opts.sandbox_dir)){console.error(androidSandboxNotice);return 2;}
- try{if(!fs.statSync(opts.root).isDirectory())throw Error();}catch{console.error('--root must be an existing directory');return 2;}
- if(!process.stdin.isTTY||!process.stdout.isTTY){console.log('Scope Code '+VERSION+' (interactive terminal required)');return 0;}
- const p=configPath(),saved=lookup(p);let intro=opts.intro??saved.intro;
- let offerSetup=opts.ask_sandbox,firstLaunch=false;
- if(typeof intro!=='boolean'){
-  firstLaunch=true;
-  console.log('Scope Code  /  First launch');
-  const answer=await ask('Play the ASCII intro on startup? [y/N] ');if(answer===null)return 0;
-  intro=/^(?:y|yes|д|да)$/i.test(answer.trim());
-  try{introPref(p,intro);}catch{console.log('Could not save preferences. This choice applies to this run.');}
-  offerSetup=!android;
+ let opts;try{opts=args(argv);}catch(e){reportError(e instanceof ScopeError?e:inputError(clean(e.message)));return 2;}if(opts.help){console.log(HELP);return 0;}if(opts.version){console.log('scopecode '+VERSION);return 0;}
+ if(opts.doctor){
+  const adapters=clipboardBackends();
+  console.log('Scope Code '+VERSION+' | '+platformLabel()+' '+process.arch+' | Node '+process.version);
+  console.log('Clipboard adapters: '+(adapters.join(', ')||'none detected; terminal text paste still available'));
+  if(android)console.log(androidSandboxNotice);
+  console.log('Diagnostics did not read the clipboard or use the network.');
+  if(opts.archive!==undefined){
+   try{console.log('Archive: readable ('+checkInstallArchive(opts.archive)+' bytes). Package contents were not checked.');}
+   catch(e){reportError(e);return 2;}
+  }
+  return 0;
  }
+ try{if(!fs.statSync(opts.root).isDirectory())throw Error();}catch{reportError(new ScopeError('INPUT_PROJECT','Project folder is unavailable. Use --root with an existing, accessible directory.'));return 2;}
+ if(!process.stdin.isTTY||!process.stdout.isTTY){console.log('Scope Code '+VERSION+' (interactive terminal required)');return 0;}
+ const p=configPath(),saved=lookup(p);
+ const intro=opts.intro??(!opts.plain&&process.env.TERM!=='dumb');
+ const firstLaunch=opts.intro===undefined&&intro&&saved.setup_seen!==true&&typeof saved.intro!=='boolean';
+ let offerSetup=opts.ask_sandbox;
+ if(firstLaunch){console.log('Scope Code  /  First launch');offerSetup=true;}
  if(!opts.sandbox_dir&&offerSetup){
   const answer=await ask('Install an offline sandbox during startup? [y/N] ');
   if(answer===null)return 0;
@@ -172,7 +181,8 @@ export async function main(argv=process.argv.slice(2),providerSession){
  let installSandbox;
  if(opts.sandbox_dir){
   const dir=path.resolve(opts.sandbox_dir);
-  const {diskChoice,freeGiB}=await import('../lib/sandbox/qemu.mjs');
+  const {diskChoice,freeGiB,termuxStorage}=await import('../lib/sandbox/qemu.mjs');
+  if(android)termuxStorage(dir);
   const existing=fs.existsSync(path.join(dir,'scope-sandbox.json'));
   let disk;
   if(!existing){
@@ -195,9 +205,10 @@ export async function main(argv=process.argv.slice(2),providerSession){
    }
   };
  }
+ if(firstLaunch){try{saveFile(p,{...lookup(p),setup_seen:true});}catch{console.log('Could not save first-launch preferences.');}}
  if(intro)await animate({installSandbox});
  else if(installSandbox)await loadingOnly({installSandbox});
- if(opts.plain||process.env.TERM==='dumb')await shell(p);
+ if(opts.plain||process.env.TERM==='dumb')await shell();
  else {const profile=new Profile(p);
   if(opts.mode){if(!Object.hasOwn(profile.recipes,opts.mode)){console.error('Unknown mode: '+opts.mode);return 2;}profile.mode=opts.mode;}
   for(const k of ['model','effort','auto_context','context_bytes'])if(opts[k]!==undefined)profile.override(k,opts[k]);
@@ -206,4 +217,4 @@ export async function main(argv=process.argv.slice(2),providerSession){
  return 0;
 }
 const isEntry=(()=>{try{return process.argv[1]&&pathToFileURL(fs.realpathSync(process.argv[1])).href===pathToFileURL(fileURLToPath(import.meta.url)).href;}catch{return false;}})();
-if(isEntry){try{process.exitCode=await main();}catch(e){console.error('Scope Code: '+clean(e.message));process.exitCode=1;}}
+if(isEntry){try{process.exitCode=await main();}catch(e){reportError(e);process.exitCode=1;}}

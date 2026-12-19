@@ -91,7 +91,7 @@ test('provider request lifetime is aborted with the Scope session',async()=>{
  const check=assert.rejects(invoke(p,{env:{OPENAI_API_KEY:'synthetic'},signal:end.signal,request:async(_url,{signal})=>{
   assert.equal(signal.aborted,false);
   await new Promise((_,no)=>signal.addEventListener('abort',()=>no(signal.reason),{once:true}));
- }}),/timed out/);
+ }}),{code:'PROVIDER_CANCELLED'});
  end.abort();
  await check;
 });
@@ -107,9 +107,12 @@ test('the real terminal ignores a confirmation arriving in the same input batch 
  await find('Ready. Type a task');
  child.stdin.write('Review a small example\r\x07');
  await find('Nothing sent yet');
- assert.doesNotMatch(raw,/Set a model first/);
+ await find('Set a model with /model');
+ assert.doesNotMatch(raw,/Error \[PROVIDER_MODEL\]/);
  child.stdin.write('\x07');
- await find('Set a model first');
+ await find('Error [PROVIDER_MODEL]');
+ assert.match(raw,/Review a small example_/);
+ assert.match(raw,/API     0 \/ 8/);
  child.stdin.write('\x03');
  assert.equal(await new Promise(r=>child.once('exit',r)),0);
 });

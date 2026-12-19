@@ -48,7 +48,7 @@ test('clipboard helper is resolved from an absolute path and receives no API key
  assert.deepEqual(readClipboard({platform:'android',env}),['text','fixture text']);
 });
 
-test('Android-simulated CLI Doctor and sandbox guard do not access clipboard, network, or create a VM',t=>{
+test('Android CLI Doctor, guest help and private storage guard operate without a real VM',t=>{
  const dir=tmp(t),android=path.join(dir,'android.cjs'),storage=path.join(dir,'scope-guest');
  fs.writeFileSync(android,"Object.defineProperty(process,'platform',{value:'android'});\n");
  const run=(...argv)=>spawnSync(process.execPath,['--require',android,cli,...argv],{cwd:dir,env:{...process.env,XDG_CONFIG_HOME:dir},encoding:'utf8',timeout:5000});
@@ -57,12 +57,13 @@ test('Android-simulated CLI Doctor and sandbox guard do not access clipboard, ne
  assert.match(doctor.stdout,/Android\/Termux/);
  assert.match(doctor.stdout,/did not read the clipboard or use the network/);
  assert.equal(run('providers','list').status,0);
- for(const args of [['--setup-sandbox'],['--sandbox-dir',storage],['sandbox','create','--dir',storage]]){
-  const result=run(...args);
-  assert.equal(result.status,2,result.stderr);
-  assert.match(result.stderr,/not supported on native Android\/Termux/);
-  assert.equal(fs.existsSync(storage),false);
- }
+ const help=run('sandbox','--help');
+ assert.equal(help.status,0,help.stderr);
+ assert.match(help.stdout,/sandbox create/);
+ const creation=run('sandbox','create','--dir',storage);
+ assert.notEqual(creation.status,0);
+ assert.match(creation.stderr,/Termux private storage/);
+ assert.equal(fs.existsSync(storage),false);
 });
 
 test('coalesces terminal text, bounds raw bursts, and ignores Ctrl+G in pasted text',()=>{
