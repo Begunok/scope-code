@@ -2,7 +2,7 @@
 
 The repository starts with the earliest saved release snapshot. Each historical tag below is an import from a saved archive, **not an original development commit**. The original authors, dates, and intermediate commits could not be verified and have not been fabricated. The 0.6.7 tag is from the npm package and includes only what that package distributed; source snapshots for 0.6.8 and 0.6.9 were not available. The only recovered 0.6.9 artifact was a demo recording, not source.
 
-Version 0.7.0-beta.2 adds new, present-day development commits on top of the reconstructed baseline. The repository excludes private notes, media captures, diagnostic logs, VM images, and installed dependencies. Do not treat historical tags as supported builds.
+Development from 0.7.0-beta.2 onward is recorded as new commits on top of the reconstructed baseline. The repository excludes private notes, media captures, diagnostic logs, VM images, and installed dependencies. Do not treat historical tags as supported builds.
 
 | Tag | Saved archive | Archive SHA-256 |
 | --- | --- | --- |

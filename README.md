@@ -28,9 +28,9 @@ Put the downloaded archive in Termux's private home directory. From that directo
 ```sh
 pkg update
 pkg install nodejs-lts npm git
-npm install -g --offline --ignore-scripts ./scopecode-0.7.0-beta.2.tgz
+npm install -g --offline --ignore-scripts ./scopecode-0.7.1.tgz
 scopecode --doctor
-scopecode --project --no-intro
+scopecode --project
 ```
 
 Termux's [Node.js LTS package](https://github.com/termux/termux-packages/blob/master/packages/nodejs-lts/build.sh) lists npm separately.
@@ -38,7 +38,7 @@ If `scopecode` reports a missing interpreter, invoke the installed CLI directly:
 `node "$(npm root -g)/scopecode/bin/scopecode.mjs" --project --no-intro`.
 Use a project under `$HOME` where possible; Android shared storage has different file permissions and may not support Git workflows reliably.
 No root, PRoot, QEMU, or native npm module is needed for the core CLI.
-The VM and its graphical viewer are not supported in native Termux.
+The experimental Termux VM is optional on 64-bit ARM/x86. See [Termux sandbox setup](COMPATIBILITY.md#experimental-sandbox-on-termux).
 
 Use **Ctrl+G** on the preview screen to approve once when your mobile keyboard has no F8 key. **Ctrl+P** opens commands, including Paste, and **Ctrl+R** opens project chats. Android text paste works from the Termux app menu without an add-on. For the optional `/paste` command, install the matching [Termux:API add-on](https://github.com/termux/termux-api) and `pkg install termux-api`, then use it with Termux in the foreground. An unavailable or restricted clipboard falls back to terminal paste; no background reads.
 
@@ -47,20 +47,20 @@ Use **Ctrl+G** on the preview screen to approve once when your mobile keyboard h
 - **Ctrl+P / F1**: command palette. **Tab** from an empty draft: switch workflow mode. **Shift+Tab**: separate permission menu. **F2**: paste text from the clipboard. **Ctrl+J**: insert a new line.
 - **Enter / F4**: preview the exact text. **Esc** returns to the draft. **F8 / Ctrl+G** sends one approved request from the preview. No attachments or screen frames are sent to the model.
 - **Page Up / Page Down** and **mouse wheel**: scroll the activity or preview. Click **[+] Building** or **[+] Thinking** to open or close details. **Ctrl+T** toggles the latest step. Building shows request preparation. Thinking shows only a summary explicitly returned by the provider, if any. Hidden reasoning is not read from the response or displayed.
-- `/creator`, `/modes`, `/mode NAME`, and `/settings` customize workflows and appearance. `/set layout compact` hides the side panel, and narrow terminals collapse it automatically. The default Graphite palette is black, white and gray. The opening art stays ASCII, then a short loading line pauses for one second at 99% and displays Completed! at 100%. The main screen keeps a compact version of the startup mark and wordmark in the upper-left corner. Try `/set theme orbit` for the previous cyan palette or set `NO_COLOR=1` for a monochrome terminal.
-- `/model ID`, `/effort low`, `/budget 12000`, `/auto off`, and `/context` adjust or inspect the current request. `/intro` replays the optional opening animation.
+- `/creator`, `/modes`, `/mode NAME`, and `/settings` customize workflows and appearance. `/set layout compact` hides the side panel, and narrow terminals collapse it automatically. The default Graphite palette is black, white and gray. The ASCII intro plays on every normal interactive launch unless you pass `--no-intro`, then a short loading line pauses for one second at 99% and displays Completed! at 100%. The main screen keeps a compact version of the startup mark and wordmark in the upper-left corner. Try `/set theme orbit` for the previous cyan palette or set `NO_COLOR=1` for a monochrome terminal.
+- `/model ID`, `/effort low`, `/budget 12000`, `/auto off`, and `/context` adjust or inspect the current request. `/intro` replays the opening animation.
 
 ## Context and model API
 
 Run from the project or use `--root DIR`. Pin an exact range with `@src/main.js#L15-L35` or `@"folder with spaces/file.js"#L3-L7`. Local auto-selection can be disabled. Git ignore rules, `.scopeignore`, link checks, and credential-pattern detection reduce accidental context inclusion; they do not detect every secret. Scope keeps the selected project root even when it is below a larger Git checkout. If Git cannot verify exclusions in a detected checkout, Scope withholds project excerpts. In a plain directory the local filters and `.scopeignore` still apply. Review the preview before sending.
 
-Set a provider model with `/model MODEL_ID`. For a compatible service use `/set endpoint https://example.com/v1/chat/completions`. Use the `SCOPE_CODE_API_KEY` environment variable or, on the official OpenAI endpoint, `OPENAI_API_KEY`. No automatic retries, redirects, project uploads, or tool execution from raw model text. The text limit, output token limit, and session call limit are distinct and are not a monetary cap.
+Press Enter after typing a task to review the request. The preview shows whether to configure a model or API key, or press Ctrl+G to send. See [Diagnostics](DIAGNOSTICS.md) for missing archives and provider errors. Set a provider model with `/model MODEL_ID`. For a compatible service use `/set endpoint https://example.com/v1/chat/completions`. Use the `SCOPE_CODE_API_KEY` environment variable or, on the official OpenAI endpoint, `OPENAI_API_KEY`. No automatic retries, redirects, project uploads, or tool execution from raw model text. The text limit, output token limit, and session call limit are distinct and are not a monetary cap.
 
 Launch overrides: `--root`, `--model`, `--effort`, `--mode`, `--context-bytes`, `--no-auto-context`, `--intro`, `--no-intro`, `--plain`, `--doctor`, `--version`, and `--help`.
 
 ## Sandbox
 
-The guest is a separate Alpine x86-64 VM for desktop hosts. Native Android/Termux runs the core CLI only, without the VM or viewer. Install QEMU first (`qemu-system-x86_64` and `qemu-img` in PATH).
+The guest is a separate Alpine x86-64 VM. Install QEMU first (`qemu-system-x86_64` and `qemu-img` in PATH). On 64-bit Termux it uses software emulation and is experimental; use private app storage and open the display in Android's browser.
 
 At first launch, choose whether to install the sandbox. If you accept, choose disk capacity first and then enter a new or empty storage folder. Press Enter at the folder prompt to skip without creating a sandbox. From an existing profile, use `scopecode --setup-sandbox` to open this wizard. If you already know the path, you can also run:
 

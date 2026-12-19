@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.7.1
+
+- Added actionable diagnostics for installation files, connection errors and provider setup. Error output does not print API keys, response bodies, or request text.
+- The preview now says what to do next, even for a short prompt; it still never sends before explicit approval.
+- Plays the ASCII intro on normal interactive launches, including profiles that previously turned it off.
+- Added experimental 64-bit Termux QEMU support with a private Unix console and a read-only Android browser viewer.
+- Kept the restored Git snapshots and tagged this release on top of them. Custom sandbox proxy remains deferred.
+
 ## 0.7.0-beta.2
 
 - Added native Android Termux detection and core CLI integration. The QEMU sandbox is not offered on native Android. Added a mobile-friendly approval key that works only from the preview.
