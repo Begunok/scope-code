@@ -7,9 +7,11 @@ import {fileURLToPath,pathToFileURL} from 'node:url';
 import {configPath,lookup,saveFile,Profile} from '../lib/config.mjs';
 import {animate,loadingOnly} from '../lib/intro.mjs';
 import {run} from '../lib/tui.mjs';
+import {clean} from '../lib/input.mjs';
 import {clipboardBackends} from '../lib/clipboard.mjs';
 import {providerPresets,providerPreset,authorizeOpenRouter} from '../lib/providers.mjs';
 import {chooseProject,pickWindowsProject} from '../lib/project.mjs';
+import {androidSandboxNotice,isAndroidHost,platformLabel} from '../lib/platform.mjs';
 
 export const VERSION=JSON.parse(fs.readFileSync(new URL('../package.json',import.meta.url),'utf8')).version;
 const HELP=`Usage: scopecode [--root DIRECTORY] [--plain] [--intro | --no-intro]
@@ -89,9 +91,10 @@ async function askDisk(){
 }
 async function shell(p){console.log('Scope Code  '+VERSION+'\nOffline preview. Type help to see commands.');while(true){const q=await ask('scope> ');if(q===null)return;const cmd=q.trim().toLowerCase();if(cmd==='exit'||cmd==='quit')return;if(cmd==='help')console.log('Commands: help, status, intro [on|off], exit');else if(cmd==='status')console.log('Offline. No API requests. No project files read.');else if(cmd==='intro')await animate();else if(cmd==='intro on'||cmd==='intro off'){try{introPref(p,cmd==='intro on');console.log('Startup animation: '+cmd.slice(6)+'.');}catch{console.log('Could not save preferences.');}}else if(cmd)console.log('Unknown command. Type help.');}}
 export async function main(argv=process.argv.slice(2),providerSession){
+ const android=isAndroidHost();
  if(argv[0]==='skills'){
   try{const {skillsCommand}=await import('../lib/skills.mjs');return await skillsCommand(argv.slice(1),{profilePath:configPath(),ask});}
-  catch(e){console.error('Scope skills: '+e.message);return 1;}
+  catch(e){console.error('Scope skills: '+clean(e.message));return 1;}
  }
  if(argv[0]==='providers'){
   try{
@@ -117,11 +120,14 @@ export async function main(argv=process.argv.slice(2),providerSession){
     return await main(rest,session);
    }
    throw Error('Use providers list, providers use ID, or providers login openrouter.');
-  }catch(e){console.error('Scope provider: '+e.message);return 1;}
+  }catch(e){console.error('Scope provider: '+clean(e.message));return 1;}
  }
- if(argv[0]==='sandbox'){try{const {command}=await import('../lib/sandbox/entry.mjs');return await command(argv.slice(1),{ask,profile:new Profile(configPath())});}catch(e){console.error('Scope sandbox: '+e.message);return 1;}}
- let opts;try{opts=args(argv);}catch(e){console.error(e.message);return 2;}if(opts.help){console.log(HELP);return 0;}if(opts.version){console.log('scopecode '+VERSION);return 0;}
- if(opts.doctor){const adapters=clipboardBackends();console.log('Scope Code '+VERSION+' | '+process.platform+' '+process.arch+' | Node '+process.version);console.log('Clipboard adapters: '+(adapters.join(', ')||'none detected; terminal text paste still available'));console.log('Diagnostics did not read the clipboard or use the network.');return 0;}
+ if(argv[0]==='sandbox'){
+  if(android){const diagnostic=['doctor','help','--help','-h'].includes(argv[1]);(diagnostic?console.log:console.error)(androidSandboxNotice);return diagnostic?0:2;}
+  try{const {command}=await import('../lib/sandbox/entry.mjs');return await command(argv.slice(1),{ask,profile:new Profile(configPath())});}catch(e){console.error('Scope sandbox: '+clean(e.message));return 1;}}
+ let opts;try{opts=args(argv);}catch(e){console.error(clean(e.message));return 2;}if(opts.help){console.log(HELP);return 0;}if(opts.version){console.log('scopecode '+VERSION);return 0;}
+ if(opts.doctor){const adapters=clipboardBackends();console.log('Scope Code '+VERSION+' | '+platformLabel()+' '+process.arch+' | Node '+process.version);console.log('Clipboard adapters: '+(adapters.join(', ')||'none detected; terminal text paste still available'));if(android)console.log(androidSandboxNotice);console.log('Diagnostics did not read the clipboard or use the network.');return 0;}
+ if(android&&(opts.ask_sandbox||opts.sandbox_dir)){console.error(androidSandboxNotice);return 2;}
  try{if(!fs.statSync(opts.root).isDirectory())throw Error();}catch{console.error('--root must be an existing directory');return 2;}
  if(!process.stdin.isTTY||!process.stdout.isTTY){console.log('Scope Code '+VERSION+' (interactive terminal required)');return 0;}
  const p=configPath(),saved=lookup(p);let intro=opts.intro??saved.intro;
@@ -132,7 +138,7 @@ export async function main(argv=process.argv.slice(2),providerSession){
   const answer=await ask('Play the ASCII intro on startup? [y/N] ');if(answer===null)return 0;
   intro=/^(?:y|yes|д|да)$/i.test(answer.trim());
   try{introPref(p,intro);}catch{console.log('Could not save preferences. This choice applies to this run.');}
-  offerSetup=true;
+  offerSetup=!android;
  }
  if(!opts.sandbox_dir&&offerSetup){
   const answer=await ask('Install an offline sandbox during startup? [y/N] ');
@@ -148,7 +154,7 @@ export async function main(argv=process.argv.slice(2),providerSession){
     if(!chosen)break;
     const folder=path.resolve(chosen);
     let usable;
-    try{usable=fs.readdirSync(folder).length===0;}catch(e){if(e.code==='ENOENT')usable=true;else console.log('Cannot use that folder: '+e.message);}
+    try{usable=fs.readdirSync(folder).length===0;}catch(e){if(e.code==='ENOENT')usable=true;else console.log('Cannot use that folder: '+clean(e.message));}
     if(!usable){console.log('Choose a new or empty folder. Existing files will not be overwritten.');continue;}
     opts.sandbox_dir=folder;opts.sandbox_disk=String(disk);break;
    }
@@ -200,4 +206,4 @@ export async function main(argv=process.argv.slice(2),providerSession){
  return 0;
 }
 const isEntry=(()=>{try{return process.argv[1]&&pathToFileURL(fs.realpathSync(process.argv[1])).href===pathToFileURL(fileURLToPath(import.meta.url)).href;}catch{return false;}})();
-if(isEntry){try{process.exitCode=await main();}catch(e){console.error('Scope Code: '+e.message);process.exitCode=1;}}
+if(isEntry){try{process.exitCode=await main();}catch(e){console.error('Scope Code: '+clean(e.message));process.exitCode=1;}}
