@@ -11,10 +11,12 @@ import tempfile
 import time
 from zipfile import ZipFile
 
-VERSION = "0.1.0"
+import cinematic
+
+VERSION = "0.2.0"
 CSI = "\x1b["
 TITLE = "Scope Code"
-INTRO_SECONDS = 3.55
+INTRO_SECONDS = cinematic.DURATION
 MASK_SIZE = 64
 INK = " .:-=+*#%@"
 HELP = "Commands: help, status, intro [on|off], exit"
@@ -147,12 +149,8 @@ def animate():
             print(TITLE)
             return
         pixels = logo_pixels()
-        lr = min(18, max(8, height - 12))
-        lc = min(width - 4, lr * 2)
-        final_top = max(2, (height - lr - 4) // 2)
-        final_left = max(1, (width - lc) // 2 + 1)
-        title_row = final_top + lr + 1
-        title_col = (width - len(TITLE)) // 2 + 1
+        cols, rows = min(width-1,132), min(height-1,52)
+        color = not os.environ.get("NO_COLOR")
         print(CSI + "?1049h" + CSI + "?25l" + CSI + "2J", end="", flush=True)
         start = time.monotonic()
         next_frame = start
@@ -160,22 +158,8 @@ def animate():
             while True:
                 now = time.monotonic()
                 t = min(INTRO_SECONDS, now - start)
-                # Rotate once, ease into alignment, then settle into the center.
-                spin = smooth(t / 1.65)
-                settle = smooth((t - 1.30) / 0.68)
-                twist = math.tau * spin
-                size = 0.72 + 0.28 * settle
-                top = max(1, final_top - round(2 * (1 - settle)))
-                left = final_left + round(min(6, width - lc - final_left) * (1 - settle))
-                art = logo_rows(pixels, twist, lc, lr, size)
-                count = max(0, min(len(TITLE), int((t - 1.98) / 0.105)))
-                title = TITLE[:count]
-                frame = [CSI + "H" + CSI + "2J"]
-                frame += [draw_at(top + i, left, line.rstrip()) for i, line in enumerate(art)]
-                if count:
-                    caret = "_" if count < len(TITLE) else ""
-                    frame.append(draw_at(title_row, title_col, title + caret))
-                print("".join(frame), end="", flush=True)
+                frame = cinematic.scene(t, cols, rows, logo_rows, pixels)
+                print(cinematic.encode(frame, cols, rows, CSI, color), end="", flush=True)
                 if t >= INTRO_SECONDS:
                     break
                 next_frame = max(next_frame + 1 / 30, now)

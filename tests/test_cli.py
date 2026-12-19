@@ -18,7 +18,7 @@ class CliTest(unittest.TestCase):
     def test_version(self):
         r = self.run_app("--version")
         self.assertEqual(r.returncode, 0)
-        self.assertEqual(r.stdout.strip(), "scopecode 0.1.0")
+        self.assertEqual(r.stdout.strip(), "scopecode 0.2.0")
 
     def test_noninteractive_no_ansi_and_no_settings(self):
         with tempfile.TemporaryDirectory() as config:
@@ -31,6 +31,27 @@ class CliTest(unittest.TestCase):
     def test_conflicting_options(self):
         r = self.run_app("--intro", "--no-intro")
         self.assertEqual(r.returncode, 2)
+
+    def test_animation_motion_and_final_wordmark(self):
+        sys.path.insert(0, str(ROOT / "src"))
+        try:
+            import cinematic
+            import runpy
+            source = runpy.run_path(str(ROOT / "src" / "__main__.py"))
+            logo_rows = source["logo_rows"]
+            raw = (ROOT / "src" / "logo.gray").read_bytes()
+            stages = [cinematic.scene(t, 84, 30, logo_rows, raw)
+                      for t in (0.8, 2.4, 3.3, 5.53, 6.7)]
+            self.assertTrue(all(stages))
+            self.assertNotEqual(stages[1], stages[2])
+            self.assertTrue({3,5} <= {value[1] for value in stages[2].values()})
+            screen = cinematic.encode(stages[-1], 84, 30, "\x1b[", False)
+            self.assertIn("Scope Code", screen)
+            partial = cinematic.encode(stages[-2], 84, 30, "\x1b[", False)
+            self.assertIn("Scop", partial)
+            self.assertNotIn("Scope Code", partial)
+        finally:
+            sys.path.pop(0)
 
     @unittest.skipIf(os.name == "nt", "This particular PTY test needs POSIX")
     def test_first_run_opt_out_persists(self):
