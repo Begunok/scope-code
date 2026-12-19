@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="123" height="31" viewBox="0 0 123 31" role="img" aria-label="Diagnostics">
+<rect x=".5" y=".5" width="122" height="30" rx="6" fill="#171717" stroke="#525252"/>
+<text x="12" y="20" fill="#acacac" font-family="ui-monospace, monospace" font-size="12">?</text>
+<text x="32" y="20" fill="#f3f3f3" font-family="system-ui, sans-serif" font-size="12" font-weight="650">Diagnostics</text>
+</svg>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="96" height="31" viewBox="0 0 96 31" role="img" aria-label="Termux">
+<rect x=".5" y=".5" width="95" height="30" rx="6" fill="#171717" stroke="#525252"/>
+<text x="12" y="20" fill="#acacac" font-family="ui-monospace, monospace" font-size="12">&gt;_</text>
+<text x="32" y="20" fill="#f3f3f3" font-family="system-ui, sans-serif" font-size="12" font-weight="650">Termux</text>
+</svg>
