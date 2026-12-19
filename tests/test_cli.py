@@ -18,7 +18,7 @@ class CliTest(unittest.TestCase):
     def test_version(self):
         r = self.run_app("--version")
         self.assertEqual(r.returncode, 0)
-        self.assertEqual(r.stdout.strip(), "scopecode 0.3.0")
+        self.assertEqual(r.stdout.strip(), "scopecode 0.4.0")
 
     def test_noninteractive_no_ansi_and_no_settings(self):
         with tempfile.TemporaryDirectory() as config:
@@ -65,7 +65,7 @@ class CliTest(unittest.TestCase):
         def run_tty(config, inputs, args=()):
             master, slave = pty.openpty()
             env = dict(os.environ, TERM="xterm-256color", XDG_CONFIG_HOME=config)
-            p = subprocess.Popen([sys.executable, str(APP), *args], stdin=slave,
+            p = subprocess.Popen([sys.executable, str(APP), "--plain", *args], stdin=slave,
                                  stdout=slave, stderr=slave, env=env)
             os.close(slave)
             try:

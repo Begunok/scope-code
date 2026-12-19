@@ -12,8 +12,9 @@ import time
 from zipfile import ZipFile
 
 import cinematic
+import workbench
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 CSI = "\x1b["
 TITLE = "Scope Code"
 INTRO_SECONDS = cinematic.DURATION
@@ -56,11 +57,18 @@ def put_intro(path, enabled):
     tmp = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            prior = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            prior = {}
+        if not isinstance(prior, dict):
+            prior = {}
+        prior["intro"] = enabled
         with tempfile.NamedTemporaryFile(
             mode="w", encoding="utf-8", dir=path.parent, delete=False
         ) as f:
             tmp = Path(f.name)
-            json.dump({"intro": enabled}, f)
+            json.dump(prior, f)
         tmp.replace(path)
         return True
     except OSError:
@@ -205,14 +213,16 @@ def shell(path, splash_shown):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="scopecode", description="Scope Code offline CLI preview")
+    parser = argparse.ArgumentParser(prog="scopecode", description="Scope Code terminal coding harness")
     parser.add_argument("--version", action="version", version=f"%(prog)s {VERSION}")
+    parser.add_argument("--root", type=Path, default=Path.cwd(), help="project directory")
+    parser.add_argument("--plain", action="store_true", help="use the simple offline shell")
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--intro", action="store_true", help="play the intro once")
     group.add_argument("--no-intro", action="store_true", help="skip the intro once")
     args = parser.parse_args(argv)
     if not interactive():
-        print(f"{TITLE} {VERSION} (offline preview; interactive terminal required)")
+        print(f"{TITLE} {VERSION} (interactive terminal required)")
         return 0
     path = preferences()
     allowed = get_intro(path)
@@ -230,6 +240,12 @@ def main(argv=None):
             print("Could not save preferences. This choice applies to this run.")
     if allowed:
         animate()
+    if not args.root.is_dir():
+        parser.error("--root must be an existing directory")
+    if not args.plain:
+        with terminal_mode() as capable:
+            if capable:
+                return workbench.run(path, args.root, animate, VERSION)
     return shell(path, bool(allowed))
 
 
