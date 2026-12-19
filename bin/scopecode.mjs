@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
+import path from 'node:path';
 import {createInterface} from 'node:readline';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {configPath,lookup,saveFile,Profile} from '../lib/config.mjs';
-import {animate} from '../lib/intro.mjs';
+import {animate,loadingOnly} from '../lib/intro.mjs';
 import {run} from '../lib/tui.mjs';
 import {clipboardBackends} from '../lib/clipboard.mjs';
 
@@ -12,6 +13,9 @@ const HELP=`Usage: scopecode [--root DIRECTORY] [--plain] [--intro | --no-intro]
 Scope Code terminal coding harness
   sandbox       Private Alpine VM and its Computer Use panel (sandbox --help)
   --root DIR    Choose project directory
+  --sandbox-dir DIR     Set up a guest during startup; hold loading at 60%
+  --sandbox-iso FILE    Use the verified Alpine ISO instead of downloading it
+  --sandbox-setup FILE  Run a setup script inside the guest during installation
   --model ID    Model for this launch only
   --effort L    default, low, medium or high
   --mode NAME   Select an existing mode for this launch
@@ -31,6 +35,11 @@ function args(a){const out={root:process.cwd()};for(let i=0;i<a.length;i++){cons
  else if(k==='--plain')out.plain=true;
  else if(k==='--intro'||k==='--no-intro'){const intro=k==='--intro';if(out.intro!==undefined&&out.intro!==intro)throw Error('--intro and --no-intro cannot be used together.');out.intro=intro;}
  else if(k==='--no-auto-context')out.auto_context=false;
+ else if(['--sandbox-dir','--sandbox-iso','--sandbox-setup'].includes(k)){
+  const v=a[i+1];if(!v||v.startsWith('--'))throw Error(k+' requires a path.');
+  const key=k.slice(2).replace('-','_');if(out[key])throw Error('Duplicate option: '+k);
+  out[key]=v;i++;
+ }
  else if(['--model','--effort','--mode','--context-bytes'].includes(k)){
   const val=a[i+1];if(!val||val.startsWith('--'))throw Error(k+' requires a value.');
   i++;
@@ -42,7 +51,7 @@ function args(a){const out={root:process.cwd()};for(let i=0;i<a.length;i++){cons
  else if(k==='--root'){if(!a[i+1])throw Error('--root requires a directory.');out.root=a[++i];}
  else if(k.startsWith('--root=')){out.root=k.slice(7);if(!out.root)throw Error('--root requires a directory.');}
  else throw Error('Unknown option: '+k);
- }return out;}
+ }if((out.sandbox_iso||out.sandbox_setup)&&!out.sandbox_dir)throw Error('--sandbox-iso and --sandbox-setup require --sandbox-dir.');return out;}
 function ask(text){return new Promise(resolve=>{const r=createInterface({input:process.stdin,output:process.stdout});let complete=false;const finish=v=>{if(complete)return;complete=true;r.close();process.stdin.pause();resolve(v);};r.once('SIGINT',()=>finish(null));r.once('close',()=>finish(null));r.question(text,finish);});}
 function introPref(p,v){saveFile(p,{...lookup(p),intro:v});}
 async function shell(p){console.log('Scope Code  '+VERSION+'\nOffline preview. Type help to see commands.');while(true){const q=await ask('scope> ');if(q===null)return;const cmd=q.trim().toLowerCase();if(cmd==='exit'||cmd==='quit')return;if(cmd==='help')console.log('Commands: help, status, intro [on|off], exit');else if(cmd==='status')console.log('Offline. No API requests. No project files read.');else if(cmd==='intro')await animate();else if(cmd==='intro on'||cmd==='intro off'){try{introPref(p,cmd==='intro on');console.log('Startup animation: '+cmd.slice(6)+'.');}catch{console.log('Could not save preferences.');}}else if(cmd)console.log('Unknown command. Type help.');}}
@@ -52,9 +61,36 @@ export async function main(argv=process.argv.slice(2)){
  if(opts.doctor){const adapters=clipboardBackends();console.log('Scope Code '+VERSION+' | '+process.platform+' '+process.arch+' | Node '+process.version);console.log('Clipboard adapters: '+(adapters.join(', ')||'none detected; terminal text paste still available'));console.log('Diagnostics did not read the clipboard or use the network.');return 0;}
  try{if(!fs.statSync(opts.root).isDirectory())throw Error();}catch{console.error('--root must be an existing directory');return 2;}
  if(!process.stdin.isTTY||!process.stdout.isTTY){console.log('Scope Code '+VERSION+' (interactive terminal required)');return 0;}
- const p=configPath();let intro=opts.intro??lookup(p).intro;
- if(typeof intro!=='boolean'){console.log('Scope Code  /  First launch');const answer=await ask('Play the ASCII intro on startup? [y/N] ');if(answer===null)return 0;intro=/^(?:y|yes|д|да)$/i.test(answer.trim());try{introPref(p,intro);}catch{console.log('Could not save preferences. This choice applies to this run.');}}
- if(intro)await animate();
+ const p=configPath(),saved=lookup(p);let intro=opts.intro??saved.intro;
+ if(typeof intro!=='boolean'){
+  console.log('Scope Code  /  First launch');
+  const answer=await ask('Play the ASCII intro on startup? [y/N] ');if(answer===null)return 0;
+  intro=/^(?:y|yes|д|да)$/i.test(answer.trim());
+  try{introPref(p,intro);}catch{console.log('Could not save preferences. This choice applies to this run.');}
+  if(!opts.sandbox_dir){
+   const dir=await ask('Install an offline sandbox during startup? Enter a new folder to opt in, or Enter to skip: ');
+   if(dir===null)return 0;
+   if(dir.trim())opts.sandbox_dir=dir.trim().replace(/^"|"$/g,'');
+  }
+ }
+ let installSandbox;
+ if(opts.sandbox_dir){
+  const dir=path.resolve(opts.sandbox_dir);
+  installSandbox=async progress=>{
+   const {provision,readManifest}=await import('../lib/sandbox/provision.mjs');
+   try{
+    fs.lstatSync(path.join(dir,'scope-sandbox.json'));
+    if(opts.sandbox_setup)throw Error('A setup script requires a fresh sandbox folder.');
+    readManifest(dir);
+    progress('Existing sandbox checked');
+   }catch(e){
+    if(e?.code!=='ENOENT')throw e;
+    await provision(dir,{iso:opts.sandbox_iso,setup:opts.sandbox_setup,log:progress});
+   }
+  };
+ }
+ if(intro)await animate({installSandbox});
+ else if(installSandbox)await loadingOnly({installSandbox});
  if(opts.plain||process.env.TERM==='dumb')await shell(p);
  else {const profile=new Profile(p);
   if(opts.mode){if(!Object.hasOwn(profile.recipes,opts.mode)){console.error('Unknown mode: '+opts.mode);return 2;}profile.mode=opts.mode;}

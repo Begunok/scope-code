@@ -1,4 +1,4 @@
-# Scope Code 0.6.6
+# Scope Code 0.6.7
 
 An original, text-first terminal coding harness. Requires **Node.js 20+** and npm. No npm runtime dependencies.
 
@@ -7,14 +7,14 @@ An original, text-first terminal coding harness. Requires **Node.js 20+** and np
 From the directory containing the archive:
 
 ```sh
-npm install -g ./scopecode-0.6.6.tgz
+npm install -g ./scopecode-0.6.7.tgz
 scopecode
 ```
 
 Choose the install directory with `--prefix`. In PowerShell, for example:
 
 ```powershell
-npm install -g --prefix "D:\Scope Code" .\scopecode-0.6.6.tgz
+npm install -g --prefix "D:\Scope Code" .\scopecode-0.6.7.tgz
 & "D:\Scope Code\scopecode.cmd"
 ```
 
@@ -40,15 +40,23 @@ Launch overrides: `--root`, `--model`, `--effort`, `--mode`, `--context-bytes`, 
 
 The guest is a separate Alpine x86-64 VM. Install QEMU first (`qemu-system-x86_64` and `qemu-img` in PATH).
 
+At first launch, enter a new empty sandbox folder to set it up, or press Enter to skip. To do the same from an existing profile:
+
+```sh
+scopecode --sandbox-dir "./Scope Guest"
+```
+
+At **60%** the bar shows **Installing sandbox…** while QEMU provisions Alpine, downloads and installs signed guest packages, and runs any supplied guest-only setup. The bar cannot advance until the ready manifest is written. A failed install stops startup without displaying Completed; it does not erase the selected folder. To retry, choose a new empty folder. A previously prepared sandbox is reused. `--sandbox-iso FILE` uses a local copy of the pinned ISO (still verified); `--sandbox-setup FILE` supplies the optional script. `--no-intro` skips the ASCII animation, not the requested install.
+
 ```sh
 scopecode sandbox doctor
 scopecode sandbox create --dir "./Scope Guest" --setup ./setup.sh
 scopecode sandbox open --dir "./Scope Guest"
 ```
 
-The optional setup script runs once as root **inside the guest**. Choose the guest directory and override the suggested resources with `--ram` (MiB), `--cores`, and `--disk` (GiB, sparse). A 6 GiB host is suggested 1024 MiB and one vCPU. Provisioning verifies the pinned Alpine ISO and installs signed guest packages, including Chromium Headless Shell. Normal boots have no NIC, shared host directories, or host clipboard access.
+The optional setup script runs once as root **inside the guest**. Choose the guest directory and override the suggested resources with `--ram` (MiB), `--cores`, and `--disk` (GiB, sparse). A 6 GiB host is suggested 1024 MiB and one vCPU. Provisioning verifies the pinned Alpine ISO and installs signed guest packages, including Chromium Headless Shell, BusyBox extras, curl, Git, jq, ripgrep (rg), file and DejaVu fonts. Normal boots have no NIC, shared host directories, or host clipboard access.
 
-In the sandbox terminal, run `view` for a separate, read-only screen window with no controls. The view stays local. If no graphical Chromium can be started automatically, open the printed private URL in a separate window. `tools` lists the guest tools. `permissions` opens the sandbox's own menu; `permissions status` shows the active mode.
+In the sandbox terminal, run `view` for a separate, read-only screen window with no controls. The view stays local. If no graphical Chromium can be started automatically, set `SCOPE_VIEW_CHROMIUM` to a GUI Chromium executable or open the printed private URL in a separate window. `tools` lists the included guest operations, such as memory/disk diagnostics and the local headless browser demo; use `run guest.os-tools` to see installed binaries. These are guest terminal tools, not tools the model can call autonomously. `permissions` opens the sandbox's own menu; `permissions status` shows the active mode.
 
 | Permission mode | What it does |
 |---|---|
