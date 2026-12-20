@@ -85,10 +85,22 @@ In the sandbox terminal, run `view` for a separate, read-only screen window with
 | Permission mode | What it does |
 |---|---|
 | Ask every time | Confirms each guest tool or input action. |
-| Automatic classifier | A fixed rule set allows read-only diagnostics and asks for guest input, browser runs and registration demos. |
-| Full access | Skips confirmations for approved categories of guest tools in that VM session only. Activation requires an explicit confirmation in the running sandbox. |
+| Automatic classifier | Allows fixed diagnostics (such as memory, disk, and installed runtime versions). Asks for guest workspace data, process/interface reports, input, and browser activity. |
+| Full access | Skips ordinary confirmations in that VM session only. Workspace data always asks. With Public Web enabled, input and browser actions also ask. Activation requires explicit confirmation in the running sandbox. |
 
-No permission mode grants host shell, host desktop, shared host folders, guest network, external registration, or automatic API sends. The terminal preference can be selected in the separate **Shift+Tab** menu; a saved preference for Full access still starts with Ask until activated in the running VM.
+No permission mode grants host shell, host desktop, shared host folders, guest network, external registration, or automatic API sends.
+
+In the sandbox terminal use `permissions check run guest.memory` or
+`permissions check key enter` to see the live decision without running anything.
+Outside the guest, preview a hypothetical mode without starting QEMU:
+
+```sh
+scopecode sandbox policy auto run guest.memory
+scopecode sandbox policy auto run guest.setup
+scopecode sandbox policy full --public-web key enter
+```
+
+The terminal preference can be selected in the separate **Shift+Tab** menu; a saved preference for Full access still starts with Ask until activated in the running VM.
 
 `register demo` runs the built-in synthetic form in a provisioned guest. `scopecode sandbox registration-demo` is the equivalent check in a local host Chromium. Neither command creates an account or bypasses verification.
 

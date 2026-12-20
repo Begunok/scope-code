@@ -9,7 +9,7 @@
     <a href="docs/REFERENCE.md"><img src="assets/readme/commands.svg" alt="Command reference"></a>
     <a href="DIAGNOSTICS.md"><img src="assets/readme/diagnostics.svg" alt="Diagnostics"></a>
   </p>
-  <p><a href="CHANGELOG.md#071">v0.7.1</a> · Node.js 20.3+ · No npm runtime dependencies</p>
+  <p><a href="CHANGELOG.md#081">v0.8.1</a> · Node.js 20.3+ · No npm runtime dependencies</p>
 </div>
 
 ---
@@ -23,7 +23,7 @@
 
 ## Install
 
-Install from the [public npm registry](https://www.npmjs.com/package/@begunok/scopecode). No account or manual download is needed:
+Install the published stable build from the [public npm registry](https://www.npmjs.com/package/@begunok/scopecode). No account or manual download is needed:
 
 ```sh
 npm install -g @begunok/scopecode

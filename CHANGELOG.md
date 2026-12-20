@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1
+
+- Sandbox permissions now classify fixed diagnostics, private workspace reads, guest metadata, browser demos, and input separately.
+- Auto runs only fixed diagnostics without asking. Private workspace reads always require approval; Public Web also requires approval for guest input and browser actions, even in Full.
+- Added a dry-run permission check that explains the decision without starting QEMU. Guest approval never grants host access or sends a model request.
+
 ## 0.8.0-beta.4
 
 - Replaced the beta.3 general utility bundle with project-aware coding workflows.
