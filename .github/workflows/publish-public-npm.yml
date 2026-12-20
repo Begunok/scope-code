@@ -1,0 +1,118 @@
+name: Publish Scope Code to npm
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing published release tag, such as v0.8.2-beta.4.5
+        required: true
+        type: string
+      dry_run:
+        description: Verify the release without publishing
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: scope-code-public-npm
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.repository == 'Begunok/scope-code' && (github.event_name == 'release' || github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Validate release, package and smoke-test
+        id: prepare
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name || inputs.tag }}
+          RELEASE_SHA: ${{ github.event_name == 'release' && github.sha || '' }}
+          RELEASE_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          RELEASE_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          export REGISTRY=https://registry.npmjs.org/
+          package=@begunok/scopecode
+          npm_root="$(dirname "$(dirname "$(readlink -f "$(command -v npm)")")")"
+          semver="$npm_root/node_modules/semver"
+          version="$(node - "$semver" "$RELEASE_TAG" <<'JS'
+          const semver = require(process.argv[2])
+          const tag = process.argv[3]
+          const version = tag.slice(1)
+          if (!tag.startsWith('v') || semver.valid(version) !== version || version.includes('+')) process.exit(1)
+          process.stdout.write(version)
+          JS
+          )"
+          release="$(GH_TOKEN="$RELEASE_TOKEN" gh api "repos/$GITHUB_REPOSITORY/releases/tags/$RELEASE_TAG")"
+          jq -e --arg tag "$RELEASE_TAG" '.tag_name == $tag and (.draft | not) and .published_at != null' <<< "$release" >/dev/null
+          channel=latest
+          if [[ "$version" == *-* ]]; then channel=beta; fi
+          expected_prerelease=false
+          if [[ "$channel" == beta ]]; then expected_prerelease=true; fi
+          jq -e --argjson pre "$expected_prerelease" '.prerelease == $pre' <<< "$release" >/dev/null
+          tags="$(npm view "$package" dist-tags --json --registry="$REGISTRY")"
+          versions="$(npm view "$package" versions --json --registry="$REGISTRY")"
+          current="$(jq -er --arg channel "$channel" '.[$channel] // ""' <<< "$tags")"
+          if jq -e --arg v "$version" 'if type == "string" then . == $v else index($v) != null end' <<< "$versions" >/dev/null; then
+            echo "Version $version already exists. No package or tag changed."
+            if [[ "$RELEASE_DRY_RUN" != true ]]; then exit 0; fi
+          fi
+          if [[ -n "$current" && "$current" != "$version" ]]; then
+            node -e 'if (!require(process.argv[1]).gt(process.argv[2], process.argv[3])) process.exit(1)' "$semver" "$version" "$current" ||
+              { echo "::error::Release $version is older than or equal to $channel ($current)."; exit 1; }
+          fi
+          source="$RUNNER_TEMP/scope-npm-source"
+          git init -q "$source"
+          git -C "$source" fetch --quiet --depth=1 --no-tags "https://github.com/$GITHUB_REPOSITORY.git" "refs/tags/$RELEASE_TAG"
+          git -C "$source" checkout --quiet --detach FETCH_HEAD
+          if [[ -n "$RELEASE_SHA" ]]; then test "$(git -C "$source" rev-parse HEAD)" = "$RELEASE_SHA"; fi
+          cd "$source"
+          node - "$version" <<'JS'
+          const fs = require('node:fs')
+          const p = JSON.parse(fs.readFileSync('package.json', 'utf8'))
+          if (p.name !== '@begunok/scopecode' || p.version !== process.argv[2] ||
+              p.bin?.scopecode !== 'bin/scopecode.mjs' ||
+              ['preinstall','install','postinstall'].some(s => Object.hasOwn(p.scripts ?? {}, s)) ||
+              ['dependencies','optionalDependencies','peerDependencies','bundledDependencies','bundleDependencies']
+                .some(k => Object.keys(p[k] ?? {}).length)) process.exit(1)
+          delete p.private
+          p.publishConfig = { registry: 'https://registry.npmjs.org/', access: 'public' }
+          fs.writeFileSync('package.json', JSON.stringify(p, null, 2) + '\n')
+          JS
+          tarball="$RUNNER_TEMP/begunok-scopecode-$version.tgz"
+          npm pack --offline --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          npm install -g --offline --ignore-scripts --no-audit --no-fund --prefix "$RUNNER_TEMP/scope-smoke" "$tarball"
+          test "$("$RUNNER_TEMP/scope-smoke/bin/scopecode" --version)" = "scopecode $version"
+          {
+            echo "tarball=$tarball"
+            echo "version=$version"
+            echo "channel=$channel"
+            echo "dry_run=$RELEASE_DRY_RUN"
+          } >> "$GITHUB_OUTPUT"
+      - name: Publish with npm Trusted Publishing
+        if: steps.prepare.outputs.tarball != '' && steps.prepare.outputs.dry_run != 'true'
+        env:
+          TARBALL: ${{ steps.prepare.outputs.tarball }}
+          VERSION: ${{ steps.prepare.outputs.version }}
+          CHANNEL: ${{ steps.prepare.outputs.channel }}
+        run: |
+          set -euo pipefail
+          echo "Publishing $VERSION to $CHANNEL"
+          registry=https://registry.npmjs.org/
+          npm publish "$TARBALL" --ignore-scripts --access public --tag "$CHANNEL" --registry="$registry"
+          for retry in {1..20}; do
+            current="$(npm view "@begunok/scopecode@$CHANNEL" version --prefer-online --fetch-retries=0 --registry="$registry" 2>/dev/null || true)"
+            if [[ "$current" == "$VERSION" ]]; then exit 0; fi
+            sleep 15
+          done
+          echo "::error::npm accepted publish but the public $CHANNEL tag did not resolve to $VERSION in time."
+          exit 1
