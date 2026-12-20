@@ -22,6 +22,8 @@ Scope Code terminal coding harness
   providers     List, configure, or sign in to a model provider
   workflows     List, search, or print an offline workflow draft
   dev           Run an offline, read-only project utility
+  tools         List or search local utilities
+  tool GROUP:ID Run a local utility (--stdin for UTF-8 input)
   update        Check for a release; --apply updates a global install
   --root DIR    Choose project directory
   --project     Prompt for a project folder
@@ -99,6 +101,42 @@ async function askDisk(){
 }
 async function shell(){console.log('Scope Code  '+VERSION+'\nOffline preview. Type help to see commands.');while(true){const q=await ask('scope> ');if(q===null)return;const cmd=q.trim().toLowerCase();if(cmd==='exit'||cmd==='quit')return;if(cmd==='help')console.log('Commands: help, status, intro, exit');else if(cmd==='status')console.log('Offline. No API requests. No project files read.');else if(cmd==='intro')await animate();else if(cmd==='intro on'||cmd==='intro off')console.log('Use --no-intro to skip the animation for one launch.');else if(cmd)console.log('Unknown command. Type help.');}}
 export async function main(argv=process.argv.slice(2),providerSession){
+ if(argv[0]==='tools'||argv[0]==='tool'){
+  try{
+   const {listLocalTools,localSelection,localToolHelp,runLocalTool,readToolInput,LOCAL_GROUPS}=await import('../lib/tools-local.mjs');
+   if(argv[0]==='tools'){
+    const [action='list',first,...rest]=argv.slice(1);
+    if(['--help','-h'].includes(action))console.log('Tools: list [GROUP] | groups | search QUERY | help GROUP:ID');
+    else if(action==='groups'&&!first)console.log(LOCAL_GROUPS.join('\n'));
+    else if(action==='help'&&first&&!rest.length)console.log(await localToolHelp(first));
+    else if((action==='list'&&!rest.length)||(action==='search'&&first)){
+     const catalog=await listLocalTools(action==='list'?first:undefined);
+     const rows=localSelection(catalog,action==='search'?[first,...rest].join(' '):'');
+     console.log(rows.length?rows.map(t=>t.key.padEnd(27)+' '+t.summary).join('\n'):'No matching tools.');
+    }else throw Error('Run scopecode tools --help for usage.');
+    return 0;
+   }
+   let rest=argv.slice(1),root=process.cwd();
+   if(rest[0]==='--root'){
+    if(rest.length<3||rest[1].startsWith('--'))throw Error('Use scopecode tool --root DIRECTORY GROUP:ID [arguments].');
+    root=rest[1];rest=rest.slice(2);
+   }
+   const [key,...raw]=rest;
+   if(!key||key==='--help'||key==='-h'){
+    console.log('Usage: scopecode tool [--root DIRECTORY] GROUP:ID [--stdin] [--] [ARG …]');return key?0:2;
+   }
+   const pipe=raw[0]==='--stdin';
+   if(pipe)raw.shift();
+   if(raw[0]==='--')raw.shift();
+   if(pipe&&process.stdin.isTTY)throw Error('--stdin expects piped UTF-8 input.');
+   root=fs.realpathSync(root);
+   if(!fs.statSync(root).isDirectory())throw Error('Project root must be a directory.');
+   const output=await runLocalTool(key,raw,{root,input:pipe?await readToolInput(process.stdin):null});
+   if(process.stdout.isTTY){const display=clean(output);process.stdout.write(display.endsWith('\n')?display:display+'\n');}
+   else process.stdout.write(output);
+   return 0;
+  }catch(e){reportError(e);return 2;}
+ }
  if(argv[0]==='update'){
   try{
    const {updateCommand}=await import('../lib/update.mjs');

@@ -1,6 +1,6 @@
 {
   "name": "@begunok/scopecode",
-  "version": "0.8.0-beta.1",
+  "version": "0.8.0-beta.3",
   "description": "Scope Code terminal coding harness",
   "type": "module",
   "bin": {
@@ -18,7 +18,8 @@
     "RELEASE-HISTORY.md",
     "docs/REFERENCE.md",
     "assets/readme",
-    "docs/NEXT.md"
+    "docs/NEXT.md",
+    "docs/TOOLS.md"
   ],
   "engines": {
     "node": ">=20.3"
