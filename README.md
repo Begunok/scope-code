@@ -23,15 +23,23 @@
 
 ## Install
 
-Download `scopecode-0.7.1.tgz` from the release, then run this from the folder containing it:
+Install with one npm command. No GitHub sign-in or manual download is needed:
 
 ```sh
-npm install -g --offline --ignore-scripts --no-audit --no-fund ./scopecode-0.7.1.tgz
-scopecode --doctor
-scopecode
+npm install -g --ignore-scripts https://github.com/Begunok/scope-code/releases/download/v0.7.1/scopecode-0.7.1.tgz
 ```
 
-Add `--prefix "your folder"` to choose where to install. Scope Code is distributed as a local npm archive, not published to the public npm registry. See the [installation reference](docs/REFERENCE.md#install) for Windows.
+Run `scopecode --doctor` to check the installation, then run `scopecode`.
+
+### GitHub Packages
+
+The same release is also available as [`@begunok/scopecode@0.7.1`](https://github.com/users/Begunok/packages/npm/package/scopecode). GitHub requires npm authentication even for public packages. Once your npm scope is [configured and signed in](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages), install by name:
+
+```sh
+npm install -g --ignore-scripts @begunok/scopecode@0.7.1
+```
+
+If you already installed the unscoped release in the same npm prefix, run `npm uninstall -g scopecode` before switching to the scoped package. Both use the `scopecode` executable. Use `--prefix "your folder"` to choose an installation directory, or see the [installation reference](docs/REFERENCE.md#install) for Windows and offline archives.
 
 ## First request
 
@@ -44,18 +52,18 @@ The ASCII intro plays on normal launches. Use `--no-intro` to skip it for a run 
 
 ## Termux
 
-Install the runtime first, then point npm at the downloaded archive:
+Install the runtime first, then install directly from the release:
 
 ```sh
 pkg install -y nodejs-lts npm git
-npm install -g --offline --ignore-scripts --no-audit --no-fund "$HOME/storage/downloads/scopecode-0.7.1.tgz"
+npm install -g --ignore-scripts https://github.com/Begunok/scope-code/releases/download/v0.7.1/scopecode-0.7.1.tgz
 scopecode --doctor
 ```
 
-If Termux cannot see the Downloads folder, run `termux-setup-storage` once and grant access. If the file is somewhere else, replace the path with its actual location. On a phone keyboard, **Ctrl+G** approves a preview without needing F8.
+On a phone keyboard, **Ctrl+G** approves a preview without needing F8.
 
 The [optional QEMU sandbox](COMPATIBILITY.md#experimental-sandbox-on-termux) is experimental on 64-bit Termux. Native Android provisioning has not yet been verified end to end.
 
 ## Documentation
 
-[Command reference](docs/REFERENCE.md) · [Compatibility](COMPATIBILITY.md) · [Diagnostics](DIAGNOSTICS.md) · [Security notes](SECURITY.md) · [Release history](RELEASE-HISTORY.md)
+[Command reference](docs/REFERENCE.md) · [Compatibility](COMPATIBILITY.md) · [Diagnostics](DIAGNOSTICS.md) · [Security notes](SECURITY.md) · [Release history](RELEASE-HISTORY.md) · [Contributors](CONTRIBUTORS.md)
