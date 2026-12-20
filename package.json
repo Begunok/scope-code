@@ -1,6 +1,6 @@
 {
   "name": "@begunok/scopecode",
-  "version": "0.8.1",
+  "version": "0.8.2-beta.4.5",
   "description": "Scope Code terminal coding harness",
   "type": "module",
   "bin": {

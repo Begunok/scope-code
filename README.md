@@ -9,7 +9,7 @@
     <a href="docs/REFERENCE.md"><img src="assets/readme/commands.svg" alt="Command reference"></a>
     <a href="DIAGNOSTICS.md"><img src="assets/readme/diagnostics.svg" alt="Diagnostics"></a>
   </p>
-  <p><a href="CHANGELOG.md#081">v0.8.1</a> · Node.js 20.3+ · No npm runtime dependencies</p>
+  <p><a href="CHANGELOG.md#082-beta45">v0.8.2-beta.4.5</a> · Node.js 20.3+ · No npm runtime dependencies</p>
 </div>
 
 ---

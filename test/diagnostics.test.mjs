@@ -94,3 +94,35 @@ test('ordinary interactive launch plays the ASCII intro even with an old disable
   assert.equal(await new Promise(resolve=>child.once('close',resolve)),0);
  }
 });
+
+test('provider phase callbacks expose only fixed status words, not payload data',async()=>{
+ const phases=[];
+ const body=JSON.stringify({choices:[{message:{content:'fake confidential reply'}}]});
+ await invoke(plan(),{env:{OPENAI_API_KEY:'synthetic-fixture-only'},onPhase:x=>phases.push(x),request:async()=>new Response(body)});
+ assert.deepEqual(phases,['CONNECTING','READING']);
+ const denied=[];
+ await assert.rejects(invoke(plan(),{env:{},onPhase:x=>denied.push(x),request:async()=>{throw Error('must not fetch');}}),{code:'PROVIDER_KEY'});
+ assert.deepEqual(denied,[]);
+});
+
+test('shareable doctor JSON reports missing setup without exposing paths, keys or model IDs',t=>{
+ const cwd=fixture(t),cfg=path.join(cwd,'scope-code');
+ fs.mkdirSync(cfg);
+ const key='synthetic-key-do-not-print',model='private-model-alias-do-not-print';
+ const diagnose=(extraEnv={})=>spawnSync(process.execPath,[cli,'--doctor','--provider-check','--json'],{
+  cwd,env:{...process.env,...extraEnv,XDG_CONFIG_HOME:cwd,APPDATA:cwd},encoding:'utf8',timeout:6000
+ });
+ let result=diagnose({OPENAI_API_KEY:key});
+ assert.equal(result.status,2,result.stderr);
+ assert.equal(JSON.parse(result.stdout).provider.code,'PROVIDER_MODEL');
+ fs.writeFileSync(path.join(cfg,'settings.json'),JSON.stringify({model}));
+ result=diagnose({OPENAI_API_KEY:''});
+ assert.equal(result.status,2,result.stderr);
+ assert.equal(JSON.parse(result.stdout).provider.code,'PROVIDER_KEY');
+ result=diagnose({OPENAI_API_KEY:key});
+ assert.equal(result.status,0,result.stderr);
+ const report=JSON.parse(result.stdout);
+ assert.equal(report.provider.code,'PROVIDER_READY');
+ assert.equal(report.networkUsed,false);
+ for(const forbidden of [key,model,cwd])assert.ok(!result.stdout.includes(forbidden));
+});

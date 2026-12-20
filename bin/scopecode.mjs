@@ -44,6 +44,9 @@ Scope Code terminal coding harness
   --no-intro    Skip the intro once
   --doctor      Show platform and available clipboard adapters
   --archive FILE  With --doctor, check a downloaded .tgz without installing
+  --provider-check  With --doctor, check local provider setup without contacting it
+  --json        With --doctor, print a shareable JSON report
+  --debug       Show request stages and diagnostic codes in the terminal
   --version     Print version
   --help        Show help`;
 
@@ -53,6 +56,9 @@ function args(a){const out={root:process.cwd()};for(let i=0;i<a.length;i++){cons
  if(k==='-h'||k==='--help')out.help=true;
  else if(k==='--version')out.version=true;
  else if(k==='--doctor')out.doctor=true;
+ else if(k==='--provider-check')out.providerCheck=true;
+ else if(k==='--json')out.json=true;
+ else if(k==='--debug')out.debug=true;
  else if(k==='--archive'){const value=a[++i];if(!value||value.startsWith('--'))throw inputError('--archive needs a file path.');if(out.archive!==undefined)throw inputError('Specify --archive only once.');out.archive=value;}
  else if(k==='--plain')out.plain=true;
  else if(k==='--intro'||k==='--no-intro'){const intro=k==='--intro';if(out.intro!==undefined&&out.intro!==intro)throw Error('--intro and --no-intro cannot be used together.');out.intro=intro;}
@@ -77,6 +83,7 @@ function args(a){const out={root:process.cwd()};for(let i=0;i<a.length;i++){cons
  else if(k.startsWith('--root=')){out.root=k.slice(7);out.root_set=true;if(!out.root)throw Error('--root requires a directory.');}
  else throw inputError('Unknown option. Run scopecode --help.');
  }if(out.archive!==undefined&&!out.doctor)throw inputError('--archive requires --doctor.');
+ if((out.providerCheck||out.json)&&!out.doctor)throw inputError('--provider-check and --json require --doctor.');
  if(Number(Boolean(out.root_set))+Number(Boolean(out.ask_project))+Number(Boolean(out.pick_project))>1)throw Error('Choose one of --root, --project or --pick-project.');
  if(out.ask_sandbox&&out.sandbox_dir)throw Error('Choose either --setup-sandbox or --sandbox-dir.');
  if((out.sandbox_iso||out.sandbox_setup||out.sandbox_disk)&&!out.sandbox_dir&&!out.ask_sandbox)throw Error('Sandbox install options require --sandbox-dir or --setup-sandbox.');return out;}
@@ -231,16 +238,32 @@ export async function main(argv=process.argv.slice(2),providerSession){
   try{const {command}=await import('../lib/sandbox/entry.mjs');return await command(argv.slice(1),{ask,profile:new Profile(configPath())});}catch(e){console.error('Scope sandbox: '+clean(e.message));return 1;}}
  let opts;try{opts=args(argv);}catch(e){reportError(e instanceof ScopeError?e:inputError(clean(e.message)));return 2;}if(opts.help){console.log(HELP);return 0;}if(opts.version){console.log('scopecode '+VERSION);return 0;}
  if(opts.doctor){
-  const adapters=clipboardBackends();
-  console.log('Scope Code '+VERSION+' | '+platformLabel()+' '+process.arch+' | Node '+process.version);
+  const adapters=clipboardBackends(),platform=platformLabel();
+  const report={version:VERSION,platform,arch:process.arch,node:process.version,
+   terminal:{inputTTY:Boolean(process.stdin.isTTY),outputTTY:Boolean(process.stdout.isTTY)},clipboardAdapters:adapters,
+   networkUsed:false,clipboardRead:false};
+  let code=0;
+  if(opts.archive!==undefined){
+   try{report.archive={ok:true,bytes:checkInstallArchive(opts.archive)};}
+   catch(e){report.archive={ok:false,code:e.code??'ARCHIVE_UNREADABLE',message:e instanceof ScopeError?e.message:'Choose an accessible archive.'};code=2;}
+  }
+  if(opts.providerCheck){
+   const {inspectProviderSetup}=await import('../lib/provider.mjs');
+   const p=new Profile(configPath());
+   report.provider=inspectProviderSetup({endpoint:p.get('endpoint'),model:opts.model??p.get('model'),session:providerSession});
+   if(!report.provider.ok)code=2;
+  }
+  if(opts.json){console.log(JSON.stringify(report,null,2));return code;}
+  console.log('Scope Code '+VERSION+' | '+platform+' '+process.arch+' | Node '+process.version);
   console.log('Clipboard adapters: '+(adapters.join(', ')||'none detected; terminal text paste still available'));
   if(android)console.log(androidSandboxNotice);
   console.log('Diagnostics did not read the clipboard or use the network.');
-  if(opts.archive!==undefined){
-   try{console.log('Archive: readable ('+checkInstallArchive(opts.archive)+' bytes). Package contents were not checked.');}
-   catch(e){reportError(e);return 2;}
+  if(report.archive){
+   if(report.archive.ok)console.log('Archive: readable ('+report.archive.bytes+' bytes). Package contents were not checked.');
+   else reportError(new ScopeError(report.archive.code,report.archive.message));
   }
-  return 0;
+  if(report.provider)console.log('['+report.provider.code+'] '+report.provider.message);
+  return code;
  }
  try{if(!fs.statSync(opts.root).isDirectory())throw Error();}catch{reportError(new ScopeError('INPUT_PROJECT','Project folder is unavailable. Use --root with an existing, accessible directory.'));return 2;}
  if(!process.stdin.isTTY||!process.stdout.isTTY){console.log('Scope Code '+VERSION+' (interactive terminal required)');return 0;}
@@ -312,7 +335,7 @@ export async function main(argv=process.argv.slice(2),providerSession){
  else {const profile=new Profile(p);
   if(opts.mode){if(!Object.hasOwn(profile.recipes,opts.mode)){console.error('Unknown mode: '+opts.mode);return 2;}profile.mode=opts.mode;}
   for(const k of ['model','effort','auto_context','context_bytes'])if(opts[k]!==undefined)profile.override(k,opts[k]);
-  await run(profile,opts.root,VERSION,{providerSession});
+  await run(profile,opts.root,VERSION,{providerSession,debug:opts.debug===true});
  }
  return 0;
 }

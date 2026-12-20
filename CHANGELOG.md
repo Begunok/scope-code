@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.2-beta.4.5
+
+- Show when a request is waiting for approval, blocked by setup, connecting, reading a response, completed, or failed. Failed requests keep the draft and never retry automatically.
+- Added bounded, local-only `/errors` and `/debug` views; `--debug` enables the phase indicator.
+- Added an offline JSON doctor report and local provider preflight.
+- Added opt-in GitHub prerelease checks and verified archive updates. Stable npm update behavior is unchanged.
+
 ## 0.8.1
 
 - Sandbox permissions now classify fixed diagnostics, private workspace reads, guest metadata, browser demos, and input separately.
