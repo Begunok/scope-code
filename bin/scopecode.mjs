@@ -20,6 +20,9 @@ Scope Code terminal coding harness
   sandbox       Private Alpine VM and its separate view (sandbox --help)
   skills        Manage local SKILL.md files
   providers     List, configure, or sign in to a model provider
+  workflows     List, search, or print an offline workflow draft
+  dev           Run an offline, read-only project utility
+  update        Check for a release; --apply updates a global install
   --root DIR    Choose project directory
   --project     Prompt for a project folder
   --pick-project  Open the native Windows folder picker
@@ -96,6 +99,46 @@ async function askDisk(){
 }
 async function shell(){console.log('Scope Code  '+VERSION+'\nOffline preview. Type help to see commands.');while(true){const q=await ask('scope> ');if(q===null)return;const cmd=q.trim().toLowerCase();if(cmd==='exit'||cmd==='quit')return;if(cmd==='help')console.log('Commands: help, status, intro, exit');else if(cmd==='status')console.log('Offline. No API requests. No project files read.');else if(cmd==='intro')await animate();else if(cmd==='intro on'||cmd==='intro off')console.log('Use --no-intro to skip the animation for one launch.');else if(cmd)console.log('Unknown command. Type help.');}}
 export async function main(argv=process.argv.slice(2),providerSession){
+ if(argv[0]==='update'){
+  try{
+   const {updateCommand}=await import('../lib/update.mjs');
+   return await updateCommand(argv.slice(1),{version:VERSION,entry:process.argv[1],ask});
+  }catch(e){reportError(e);return 1;}
+ }
+ if(argv[0]==='workflows'){
+  try{
+   const {WORKFLOW_CATEGORIES,searchWorkflows,getWorkflow,formatWorkflow}=await import('../lib/workflow-catalog.mjs');
+   const [action='list',first,...rest]=argv.slice(1);
+   if(action==='--help'||action==='-h'){
+    console.log('Workflows: list | categories | search QUERY | show ID | draft ID [TASK]');
+   }else if(action==='categories'&&!first)console.log(WORKFLOW_CATEGORIES.join('\n'));
+   else if((action==='list'&&!first)||(action==='search'&&first)){
+    const query=[first,...rest].filter(Boolean).join(' ');
+    const rows=searchWorkflows(query);
+    console.log(rows.length?rows.map(x=>x.id+'  ['+x.category+']  '+x.title).join('\n'):'No matching workflows.');
+   }else if(((action==='show'&&rest.length===0)||action==='draft')&&first){
+    const selected=getWorkflow(first);
+    if(!selected)throw Error('Unknown workflow. Run scopecode workflows list.');
+    console.log(formatWorkflow(selected,rest.join(' ')));
+   }else throw Error('Run scopecode workflows --help for usage.');
+   return 0;
+  }catch(e){reportError(e);return 2;}
+ }
+ if(argv[0]==='dev'){
+  try{
+   const {runDevCommand}=await import('../lib/dev-commands.mjs');
+   let rest=argv.slice(1),project=process.cwd();
+   if(rest[0]==='--root'){
+    if(!rest[1]||rest[1].startsWith('--'))throw Error('Use scopecode dev --root DIRECTORY [UTILITY].');
+    project=rest[1];rest=rest.slice(2);
+   }
+   if(rest[0]==='--help'||rest[0]==='-h')rest=[];
+   const root=fs.realpathSync(project);
+   if(!fs.statSync(root).isDirectory())throw Error('Project root must be a directory.');
+   console.log(clean(await runDevCommand(rest.join(' '),{root,profile:new Profile(configPath())})));
+   return 0;
+  }catch(e){reportError(e);return 2;}
+ }
  const android=isAndroidHost();
  if(argv[0]==='skills'){
   try{const {skillsCommand}=await import('../lib/skills.mjs');return await skillsCommand(argv.slice(1),{profilePath:configPath(),ask});}

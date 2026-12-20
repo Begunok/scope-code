@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.0-beta.1
+
+- Inline slash-command hints, tab completion, and searchable terminal menus.
+- Offline workflow library that stages editable prompt drafts behind the existing request preview.
+- Read-only local developer utilities, project chat title search, conversation search, and in-memory draft slots.
+- In-terminal stable update check and explicit, confirmed npm self-update.
+
+See [the beta guide](docs/NEXT.md).
+
+
 ## 0.7.1
 
 - Added actionable diagnostics for installation files, connection errors and provider setup. Error output does not print API keys, response bodies, or request text.
