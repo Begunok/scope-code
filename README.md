@@ -23,17 +23,23 @@
 
 ## Install
 
-Install with one npm command. No GitHub sign-in or manual download is needed:
+Install from the [public npm registry](https://www.npmjs.com/package/@begunok/scopecode). No account or manual download is needed:
+
+```sh
+npm install -g @begunok/scopecode
+```
+
+Run `scopecode --doctor` to check the installation, then run `scopecode`.
+
+### GitHub alternatives
+
+To install from the public GitHub release instead:
 
 ```sh
 npm install -g --ignore-scripts https://github.com/Begunok/scope-code/releases/download/v0.7.1/scopecode-0.7.1.tgz
 ```
 
-Run `scopecode --doctor` to check the installation, then run `scopecode`.
-
-### GitHub Packages
-
-The same release is also available as [`@begunok/scopecode@0.7.1`](https://github.com/users/Begunok/packages/npm/package/scopecode). GitHub requires npm authentication even for public packages. Once your npm scope is [configured and signed in](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages), install by name:
+The same release is also available on GitHub Packages as [`@begunok/scopecode@0.7.1`](https://github.com/users/Begunok/packages/npm/package/scopecode). GitHub requires npm authentication even for public packages. Once your npm scope is [configured and signed in](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages), install by name:
 
 ```sh
 npm install -g --ignore-scripts @begunok/scopecode@0.7.1
@@ -52,11 +58,11 @@ The ASCII intro plays on normal launches. Use `--no-intro` to skip it for a run 
 
 ## Termux
 
-Install the runtime first, then install directly from the release:
+Install the runtime first, then install Scope Code from npm:
 
 ```sh
 pkg install -y nodejs-lts npm git
-npm install -g --ignore-scripts https://github.com/Begunok/scope-code/releases/download/v0.7.1/scopecode-0.7.1.tgz
+npm install -g @begunok/scopecode
 scopecode --doctor
 ```
 
