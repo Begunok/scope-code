@@ -72,4 +72,4 @@ The [optional QEMU sandbox](COMPATIBILITY.md#experimental-sandbox-on-termux) is 
 
 ## Documentation
 
-[0.8.0 beta guide](docs/NEXT.md) · [Local tool reference](docs/TOOLS.md) · [Command reference](docs/REFERENCE.md) · [Compatibility](COMPATIBILITY.md) · [Diagnostics](DIAGNOSTICS.md) · [Security notes](SECURITY.md) · [Release history](RELEASE-HISTORY.md) · [Contributors](CONTRIBUTORS.md)
+[0.8.0 beta guide](docs/NEXT.md) · [Coding workflows](docs/CODING.md) · [Command reference](docs/REFERENCE.md) · [Compatibility](COMPATIBILITY.md) · [Diagnostics](DIAGNOSTICS.md) · [Security notes](SECURITY.md) · [Release history](RELEASE-HISTORY.md) · [Contributors](CONTRIBUTORS.md)

@@ -1,12 +1,19 @@
 # Changelog
 
+## 0.8.0-beta.4
+
+- Replaced the beta.3 general utility bundle with project-aware coding workflows.
+- Added searchable file references, local source search and line inspection, and an exact-context focus set.
+- Added read-only Git review, editable review drafts pinned to changed lines, and local session search, fork, and export.
+
+
 ## 0.8.0-beta.3
 
 - Added 172 independently runnable offline utilities: 34 text, 36 data, 36 project, 34 time, and 32 numeric operations.
 - Browse with a searchable `/tools` picker, complete `/tool GROUP:ID` inline, and run in the shell with literal arguments or bounded UTF-8 input.
 - Tool results stay local and are not added to model context automatically.
 
-See [the local tool reference](docs/TOOLS.md).
+Replaced by the [coding workflows](docs/CODING.md) in beta.4.
 
 
 ## 0.8.0-beta.1
