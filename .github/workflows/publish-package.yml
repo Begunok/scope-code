@@ -1,0 +1,40 @@
+# Package the reviewed v0.7.1 source, without changing the released tag.
+name: Publish Scope Code npm package
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: scope-code-package-0.7.1
+jobs:
+  publish:
+    if: github.repository == 'Begunok/scope-code' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Pack the exact release
+        run: |
+          git clone --depth 1 --branch v0.7.1 https://github.com/Begunok/scope-code.git "$RUNNER_TEMP/scope-source"
+          cd "$RUNNER_TEMP/scope-source"
+          test "$(git rev-parse HEAD)" = 29fc5a532cab6b0610753fa907408bbc9c00089e
+          test "$(node -p 'require("./package.json").version')" = 0.7.1
+          npm pkg set 'name=@begunok/scopecode' 'repository.type=git' 'repository.url=git+https://github.com/Begunok/scope-code.git' 'publishConfig.registry=https://npm.pkg.github.com'
+          npm pkg delete private
+          npm pack --offline --ignore-scripts --pack-destination "$RUNNER_TEMP"
+          npm install -g --offline --ignore-scripts --no-fund --no-audit --prefix "$RUNNER_TEMP/scope-smoke" "$RUNNER_TEMP/begunok-scopecode-0.7.1.tgz"
+          test "$("$RUNNER_TEMP/scope-smoke/bin/scopecode" --version)" = 'scopecode 0.7.1'
+      - name: Publish and verify in GitHub Packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          umask 077
+          export NPM_CONFIG_USERCONFIG="$RUNNER_TEMP/scope-npmrc"
+          printf '%s\n' '@begunok:registry=https://npm.pkg.github.com' '//npm.pkg.github.com/:_authToken=${NODE_AUTH_TOKEN}' > "$NPM_CONFIG_USERCONFIG"
+          trap 'rm -f "$NPM_CONFIG_USERCONFIG"' EXIT
+          npm publish --ignore-scripts --registry=https://npm.pkg.github.com "$RUNNER_TEMP/begunok-scopecode-0.7.1.tgz"
+          npm install -g --ignore-scripts --no-fund --no-audit --registry=https://npm.pkg.github.com --prefix "$RUNNER_TEMP/scope-registry-smoke" @begunok/scopecode@0.7.1
+          test "$("$RUNNER_TEMP/scope-registry-smoke/bin/scopecode" --version)" = 'scopecode 0.7.1'
