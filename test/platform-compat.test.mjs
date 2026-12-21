@@ -50,7 +50,7 @@ test('clipboard helper is resolved from an absolute path and receives no API key
 
 test('Android CLI Doctor, guest help and private storage guard operate without a real VM',t=>{
  const dir=tmp(t),android=path.join(dir,'android.cjs'),storage=path.join(dir,'scope-guest');
- fs.writeFileSync(android,"Object.defineProperty(process,'platform',{value:'android'});\n");
+ fs.writeFileSync(android,"Object.defineProperty(process,'platform',{value:'android'}); Object.defineProperty(process,'execPath',{value:'/system/bin/node'});\n");
  const run=(...argv)=>spawnSync(process.execPath,['--require',android,cli,...argv],{cwd:dir,env:{...process.env,XDG_CONFIG_HOME:dir},encoding:'utf8',timeout:5000});
  const doctor=run('--doctor');
  assert.equal(doctor.status,0,doctor.stderr);

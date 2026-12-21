@@ -20,6 +20,15 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm test
       - run: node bin/scopecode.mjs --doctor
+      - name: Test Bracket on an isolated X11 desktop
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == 24
+        shell: bash
+        run: |
+          if ! command -v xvfb-run >/dev/null || ! python3 -c 'import tkinter'; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils python3-tk
+          fi
+          timeout 25s xvfb-run -a -s '-screen 0 1024x768x24 -nolisten tcp' python3 -B .github/scripts/test-bracket-x11.py
       - shell: bash
         run: |
           tarball="$(npm pack --ignore-scripts --json | node --input-type=module -e 'let s=""; for await (const chunk of process.stdin) s+=chunk; console.log(Object.values(JSON.parse(s))[0].filename)')"
@@ -82,7 +91,8 @@ jobs:
       - run: |
           docker run --rm -v "$PWD:/src:ro" termux/termux-docker:x86_64 bash -ec '
             pkg update
-            pkg install -y nodejs-lts npm git
+            pkg upgrade -y
+            pkg install -y openssl nodejs-lts npm git
             mkdir "$HOME/scope"
             cp -R /src/bin /src/lib /src/examples /src/test /src/package.json /src/README.md "$HOME/scope/"
             cd "$HOME/scope"
@@ -91,7 +101,10 @@ jobs:
             tarball=$(node -p "Object.values(require(process.env.HOME + \"/packed.json\"))[0].filename")
             prefix="$HOME/local prefix"
             npm install -g --offline --ignore-scripts --no-audit --no-fund --prefix "$prefix" "./$tarball"
-            launcher="$(npm root -g --prefix "$prefix")/scopecode/bin/scopecode.mjs"
+            installed_root="$(npm root -g --prefix "$prefix")"
+            launcher="$(node -p "require(\"node:path\").join(process.argv[1], require(\"./package.json\").name, require(\"./package.json\").bin.scopecode)" "$installed_root")"
+            expected="$(node -p "require(\"./package.json\").version")"
+            test "$(node "$launcher" --version)" = "scopecode $expected"
             node "$launcher" --doctor
             node "$launcher" providers list
           '

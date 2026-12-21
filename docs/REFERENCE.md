@@ -7,14 +7,14 @@ An original, text-first terminal coding harness. Requires **Node.js 20.3+** and 
 From the directory containing the archive:
 
 ```sh
-npm install -g ./scopecode-0.7.1.tgz
+npm install -g @begunok/scopecode
 scopecode
 ```
 
 Choose the install directory with `--prefix`. In PowerShell, for example:
 
 ```powershell
-npm install -g --prefix "D:\Scope Code" .\scopecode-0.7.1.tgz
+npm install -g --prefix "D:\Scope Code" @begunok/scopecode
 & "D:\Scope Code\scopecode.cmd"
 ```
 
@@ -28,14 +28,14 @@ Put the downloaded archive in Termux's private home directory. From that directo
 ```sh
 pkg update
 pkg install nodejs-lts npm git
-npm install -g --offline --ignore-scripts ./scopecode-0.7.1.tgz
+npm install -g @begunok/scopecode
 scopecode --doctor
 scopecode --project
 ```
 
 Termux's [Node.js LTS package](https://github.com/termux/termux-packages/blob/master/packages/nodejs-lts/build.sh) lists npm separately.
 If `scopecode` reports a missing interpreter, invoke the installed CLI directly:
-`node "$(npm root -g)/scopecode/bin/scopecode.mjs" --project --no-intro`.
+`node "$(npm root -g)/@begunok/scopecode/bin/scopecode.mjs" --project --no-intro`.
 Use a project under `$HOME` where possible; Android shared storage has different file permissions and may not support Git workflows reliably.
 No root, PRoot, QEMU, or native npm module is needed for the core CLI.
 The experimental Termux VM is optional on 64-bit ARM/x86. See [Termux sandbox setup](../COMPATIBILITY.md#experimental-sandbox-on-termux).
@@ -47,7 +47,7 @@ Use **Ctrl+G** on the preview screen to approve once when your mobile keyboard h
 - **Ctrl+P / F1**: command palette. **Tab** from an empty draft: switch workflow mode. **Shift+Tab**: separate permission menu. **F2**: paste text from the clipboard. **Ctrl+J**: insert a new line.
 - **Enter / F4**: preview the exact text. **Esc** returns to the draft. **F8 / Ctrl+G** sends one approved request from the preview. No attachments or screen frames are sent to the model.
 - **Page Up / Page Down** and **mouse wheel**: scroll the activity or preview. Click **[+] Building** or **[+] Thinking** to open or close details. **Ctrl+T** toggles the latest step. Building shows request preparation. Thinking shows only a summary explicitly returned by the provider, if any. Hidden reasoning is not read from the response or displayed.
-- `/creator`, `/modes`, `/mode NAME`, and `/settings` customize workflows and appearance. `/set layout compact` hides the side panel, and narrow terminals collapse it automatically. The default Graphite palette is black, white and gray. The ASCII intro plays on every normal interactive launch unless you pass `--no-intro`, then a short loading line pauses for one second at 99% and displays Completed! at 100%. The main screen keeps a compact version of the startup mark and wordmark in the upper-left corner. Try `/set theme orbit` for the previous cyan palette or set `NO_COLOR=1` for a monochrome terminal.
+- `/creator`, `/modes`, `/mode NAME`, and `/settings` customize workflows and appearance. `/set layout compact` hides the side panel, and narrow terminals collapse it automatically. The default Graphite palette is black, white and gray. Use `/set motion off` to replace the live request spinner with a static mark; the elapsed timer stays visible. The ASCII intro plays on every normal interactive launch unless you pass `--no-intro`, then a short loading line pauses for one second at 99% and displays Completed! at 100%. The main screen keeps a compact version of the startup mark and wordmark in the upper-left corner. Try `/set theme orbit` for the previous cyan palette or set `NO_COLOR=1` for a monochrome terminal.
 - `/model ID`, `/effort low`, `/budget 12000`, `/auto off`, and `/context` adjust or inspect the current request. `/intro` replays the opening animation.
 
 ## Context and model API
@@ -57,6 +57,25 @@ Run from the project or use `--root DIR`. Pin an exact range with `@src/main.js#
 Press Enter after typing a task to review the request. The preview shows whether to configure a model or API key, or press Ctrl+G to send. See [Diagnostics](../DIAGNOSTICS.md) for missing archives and provider errors. Set a provider model with `/model MODEL_ID`. For a compatible service use `/set endpoint https://example.com/v1/chat/completions`. Use the `SCOPE_CODE_API_KEY` environment variable or, on the official OpenAI endpoint, `OPENAI_API_KEY`. No automatic retries, redirects, project uploads, or tool execution from raw model text. The text limit, output token limit, and session call limit are distinct and are not a monetary cap.
 
 Launch overrides: `--root`, `--model`, `--effort`, `--mode`, `--context-bytes`, `--no-auto-context`, `--intro`, `--no-intro`, `--plain`, `--doctor`, `--version`, and `--help`.
+
+### Local providers
+
+Start [Ollama](https://docs.ollama.com/api/openai-compatibility) or the [LM Studio server](https://lmstudio.ai/docs/developer/openai-compat) on the same machine. Choose the preset from `/providers`, or use:
+
+```sh
+scopecode providers models ollama
+scopecode providers use ollama MODEL_ID
+```
+
+Replace `ollama` with `lm-studio` for LM Studio or `llama.cpp` for [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md). For llama.cpp, start `llama-server -m model.gguf --host 127.0.0.1 --port 9931` with your own chat-compatible GGUF. In a session, `/models` fetches the selected server's model IDs and opens a filterable picker. It never submits a prompt. For other local servers, use `/provider local http://127.0.0.1:8080/v1/chat/completions`. The app uses a direct IPv4 loopback connection with no API keys, proxy or redirects. Use a server and model you trust; a local server can still be configured to forward requests. Scope does not download model weights or start the server.
+
+### Workspace and OpenHands-inspired modes
+
+Use `/mode workspace` or `/mode openhands`, or select either from `/modes`. Workspace gives the model limited environment facts and the project boundary. OpenHands-inspired mode requests one reviewable step and waits for operator-provided evidence. Both default to explicit file selection, show their entire instructions in the preview, and cannot execute commands or change the project's permissions.
+
+### Desktop pet (optional)
+
+`scopecode --pet` opens Bracket when the interactive terminal starts. Use `/pet on`, `/pet off`, or `/pet status` in an existing session. Left-drag to reposition and right-click to close. Install Python 3 with Tk on the desktop if needed; the regular CLI never requires Python. Linux needs X11 or XWayland. No desktop overlay on Android/Termux. Transparency depends on Tk and the windowing system. Thinking is only an activity indicator, not access to model reasoning.
 
 ## Sandbox
 
@@ -85,10 +104,22 @@ In the sandbox terminal, run `view` for a separate, read-only screen window with
 | Permission mode | What it does |
 |---|---|
 | Ask every time | Confirms each guest tool or input action. |
-| Automatic classifier | A fixed rule set allows read-only diagnostics and asks for guest input, browser runs and registration demos. |
-| Full access | Skips confirmations for approved categories of guest tools in that VM session only. Activation requires an explicit confirmation in the running sandbox. |
+| Automatic classifier | Allows fixed diagnostics (such as memory, disk, and installed runtime versions). Asks for guest workspace data, process/interface reports, input, and browser activity. |
+| Full access | Skips ordinary confirmations in that VM session only. Workspace data always asks. With Public Web enabled, input and browser actions also ask. Activation requires explicit confirmation in the running sandbox. |
 
-No permission mode grants host shell, host desktop, shared host folders, guest network, external registration, or automatic API sends. The terminal preference can be selected in the separate **Shift+Tab** menu; a saved preference for Full access still starts with Ask until activated in the running VM.
+No permission mode grants host shell, host desktop, shared host folders, guest network, external registration, or automatic API sends.
+
+In the sandbox terminal use `permissions check run guest.memory` or
+`permissions check key enter` to see the live decision without running anything.
+Outside the guest, preview a hypothetical mode without starting QEMU:
+
+```sh
+scopecode sandbox policy auto run guest.memory
+scopecode sandbox policy auto run guest.setup
+scopecode sandbox policy full --public-web key enter
+```
+
+The terminal preference can be selected in the separate **Shift+Tab** menu; a saved preference for Full access still starts with Ask until activated in the running VM.
 
 `register demo` runs the built-in synthetic form in a provisioned guest. `scopecode sandbox registration-demo` is the equivalent check in a local host Chromium. Neither command creates an account or bypasses verification.
 

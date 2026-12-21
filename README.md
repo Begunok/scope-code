@@ -9,7 +9,7 @@
     <a href="docs/REFERENCE.md"><img src="assets/readme/commands.svg" alt="Command reference"></a>
     <a href="DIAGNOSTICS.md"><img src="assets/readme/diagnostics.svg" alt="Diagnostics"></a>
   </p>
-  <p><a href="CHANGELOG.md#071">v0.7.1</a> · Node.js 20.3+ · No npm runtime dependencies</p>
+  <p><a href="CHANGELOG.md#090">v0.9.0</a> · Node.js 20.3+ · No npm runtime dependencies</p>
 </div>
 
 ---
@@ -23,7 +23,7 @@
 
 ## Install
 
-Install from the [public npm registry](https://www.npmjs.com/package/@begunok/scopecode). No account or manual download is needed:
+Install the published stable build from the [public npm registry](https://www.npmjs.com/package/@begunok/scopecode). No account or manual download is needed:
 
 ```sh
 npm install -g @begunok/scopecode
@@ -31,15 +31,23 @@ npm install -g @begunok/scopecode
 
 Run `scopecode --doctor` to check the installation, then run `scopecode`.
 
+To opt into the separate preview channel:
+
+```sh
+npm install -g @begunok/scopecode@beta
+```
+
+Use the stable install command to switch back. Check the installed version with `scopecode --version`.
+
 ### GitHub alternatives
 
-To install from the public GitHub release instead:
+You can also install a specific archive from [GitHub Releases](https://github.com/Begunok/scope-code/releases). For example, to install the older 0.7.1 release:
 
 ```sh
 npm install -g --ignore-scripts https://github.com/Begunok/scope-code/releases/download/v0.7.1/scopecode-0.7.1.tgz
 ```
 
-The same release is also available on GitHub Packages as [`@begunok/scopecode@0.7.1`](https://github.com/users/Begunok/packages/npm/package/scopecode). GitHub requires npm authentication even for public packages. Once your npm scope is [configured and signed in](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages), install by name:
+That older release is also available on GitHub Packages as [`@begunok/scopecode@0.7.1`](https://github.com/users/Begunok/packages/npm/package/scopecode). GitHub requires npm authentication even for public packages. Once your npm scope is [configured and signed in](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages), install by name:
 
 ```sh
 npm install -g --ignore-scripts @begunok/scopecode@0.7.1
@@ -55,6 +63,23 @@ If you already installed the unscoped release in the same npm prefix, run `npm u
 4. Press **Enter** to preview. Scope tells you if a model or key is missing. Press **Ctrl+G** or **F8** to send, or **Esc** to go back without sending.
 
 The ASCII intro plays on normal launches. Use `--no-intro` to skip it for a run or `/intro` to replay it.
+
+### Local models and workspace modes
+
+Start Ollama, LM Studio or `llama-server`, then select it with `/providers`. Use `/models` to see models reported by the server, or `/model ID` to enter one by hand. No cloud API key is needed. Scope Code connects directly to `127.0.0.1`; use a genuinely local model and keep the server bound to the local machine. Scope Code cannot control whether a separate model server forwards a request.
+
+- `/mode workspace` gives the model the project boundary and actual capabilities, without exposing your full filesystem path.
+- `/mode openhands` proposes one next step and waits for evidence. It is an OpenHands-inspired workflow, not an OpenHands SDK integration or an automatic command runner.
+
+Both modes use explicit file selections by default. Instructions and excerpts remain visible before approval.
+
+### Bracket, the desktop pet
+
+Use `scopecode --pet` or `/pet on` to open Scope Code's pixel gecko in a separate desktop overlay. Bracket runs when an approved task starts, thinks while the response is pending, and sleeps after 12 seconds of idle time. Drag it to move it; right-click it or use `/pet off` to close it. It closes with Scope Code.
+
+The pet is off by default and requires Python 3 with Tk only if you use it (for example, `python3-tk` on Debian/Ubuntu). Linux needs X11 or XWayland. Native Termux is not supported. The helper receives only fixed animation states, never prompts, model output, project paths, or credentials.
+
+
 
 ## Termux
 
@@ -72,4 +97,4 @@ The [optional QEMU sandbox](COMPATIBILITY.md#experimental-sandbox-on-termux) is 
 
 ## Documentation
 
-[Command reference](docs/REFERENCE.md) · [Compatibility](COMPATIBILITY.md) · [Diagnostics](DIAGNOSTICS.md) · [Security notes](SECURITY.md) · [Release history](RELEASE-HISTORY.md) · [Contributors](CONTRIBUTORS.md)
+[0.8.0 beta guide](docs/NEXT.md) · [Coding workflows](docs/CODING.md) · [Command reference](docs/REFERENCE.md) · [Compatibility](COMPATIBILITY.md) · [Diagnostics](DIAGNOSTICS.md) · [Security notes](SECURITY.md) · [Release history](RELEASE-HISTORY.md) · [Contributors](CONTRIBUTORS.md)

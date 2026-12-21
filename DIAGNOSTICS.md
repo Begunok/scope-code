@@ -30,6 +30,38 @@ Enter opens the request preview. Check the destination and the text; **F8** or *
 
 Fixing missing local setup does not spend a session call. Error diagnostics do not include API keys or raw provider error bodies.
 
+## Get a debug report
+
+Open `/errors` for the latest errors or `/debug` for up to 32 diagnostic
+events from this session. Use `--debug` at launch or `/debug on` to show status
+while composing. During a request the terminal distinguishes connecting from
+reading a response; a failed request keeps the draft for editing. This history
+is memory-only and records timestamps and fixed codes, not prompts, API keys,
+provider URLs or response text.
+
+For a local report you can share without making a provider request:
+
+```sh
+scopecode --doctor --provider-check
+scopecode --doctor --provider-check --json
+```
+
+The check reports the first missing setup item. It does not validate a key
+against the provider, promise a valid model, or spend a call. A missing model or
+key returns exit code 2. Passing `--model MODEL_ID` checks that launch override
+without saving it.
+
+## Check for updates
+
+- `scopecode update` checks the stable public npm channel.
+- `scopecode update --pre` checks published GitHub prereleases only.
+- `scopecode update --pre --apply` asks before replacing an existing global
+  scoped installation. It requires the official release asset and its digest,
+  never downgrades, and installs the verified archive with scripts disabled.
+
+Earlier builds that do not recognize `--pre` must first install the current
+prerelease archive. The stable npm channel stays independent.
+
 ## Skip the opening animation
 
 The ASCII animation plays on ordinary interactive launches, regardless of earlier animation settings. Run `scopecode --no-intro` to skip it for one launch.
