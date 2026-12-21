@@ -2,6 +2,9 @@
 
 ## 0.9.0
 
+- Added key-free Ollama and LM Studio loopback presets and an explicit, searchable local model picker.
+- Added Workspace and OpenHands-inspired modes with visible project/capability instructions and no automatic tool execution.
+
 - Fixed Windows file identity checks so normal project files and exclusion rules can be read when the runtime omits a pathname volume ID. Changed files and links are still rejected.
 - Keep drafts and context pins attached to the same project across equivalent paths, including macOS temporary-directory aliases.
 - Use the installed package's actual scoped name in the Termux smoke test and correct the documented Termux fallback launcher.

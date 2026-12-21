@@ -58,6 +58,21 @@ Press Enter after typing a task to review the request. The preview shows whether
 
 Launch overrides: `--root`, `--model`, `--effort`, `--mode`, `--context-bytes`, `--no-auto-context`, `--intro`, `--no-intro`, `--plain`, `--doctor`, `--version`, and `--help`.
 
+### Local providers
+
+Start [Ollama](https://docs.ollama.com/api/openai-compatibility) or the [LM Studio server](https://lmstudio.ai/docs/developer/openai-compat) on the same machine. Choose the preset from `/providers`, or use:
+
+```sh
+scopecode providers models ollama
+scopecode providers use ollama MODEL_ID
+```
+
+Replace `ollama` with `lm-studio` for LM Studio. In a session, `/models` fetches the selected server's model IDs and opens a filterable picker. It never submits a prompt. For other local servers, use `/provider local http://127.0.0.1:8080/v1/chat/completions`. The app uses a direct IPv4 loopback connection with no API keys, proxy or redirects. Use a server and model you trust; a local server can still be configured to forward requests. Scope does not download model weights or start the server.
+
+### Workspace and OpenHands-inspired modes
+
+Use `/mode workspace` or `/mode openhands`, or select either from `/modes`. Workspace gives the model limited environment facts and the project boundary. OpenHands-inspired mode requests one reviewable step and waits for operator-provided evidence. Both default to explicit file selection, show their entire instructions in the preview, and cannot execute commands or change the project's permissions.
+
 ## Sandbox
 
 The guest is a separate Alpine x86-64 VM. Install QEMU first (`qemu-system-x86_64` and `qemu-img` in PATH). On 64-bit Termux it uses software emulation and is experimental; use private app storage and open the display in Android's browser.

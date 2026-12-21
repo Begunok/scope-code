@@ -11,6 +11,7 @@ import {clean} from '../lib/input.mjs';
 import {ScopeError,checkInstallArchive} from '../lib/diagnostics.mjs';
 import {clipboardBackends} from '../lib/clipboard.mjs';
 import {providerPresets,providerPreset,authorizeOpenRouter} from '../lib/providers.mjs';
+import {listLocalModels,validLocalModel} from '../lib/local-models.mjs';
 import {chooseProject,pickWindowsProject} from '../lib/project.mjs';
 import {androidSandboxNotice,isAndroidHost,platformLabel} from '../lib/platform.mjs';
 
@@ -212,14 +213,22 @@ export async function main(argv=process.argv.slice(2),providerSession){
   try{
    const [action,id,...rest]=argv.slice(1);
    if(!action||['list','--help','-h'].includes(action)){
-    console.log('Providers: list | use ID [HTTPS_ENDPOINT] | login openrouter [LAUNCH_FLAGS]');
-    for(const p of Object.values(providerPresets))console.log('  '+p.id+'  '+p.name+'  '+p.keyEnv);
+    console.log('Providers: list | models [ollama|lm-studio] | use ID [MODEL_OR_ENDPOINT] | login openrouter [LAUNCH_FLAGS]');
+    for(const p of Object.values(providerPresets))console.log('  '+p.id+'  '+p.name+'  '+(p.local?'loopback, no API key':p.keyEnv));
+    return 0;
+   }
+   if(action==='models'&&rest.length===0){
+    const endpoint=id?providerPreset(id).endpoint:new Profile(configPath()).get('endpoint');
+    const models=await listLocalModels(endpoint);
+    console.log(models.length?models.join('\n'):'No eligible models found. Load or download a local model and try again.');
     return 0;
    }
    if(action==='use'&&id&&rest.length<=1){
-    const p=providerPreset(id,rest[0]),profile=new Profile(configPath());
-    profile.set('endpoint',p.endpoint);
-    console.log('Provider: '+p.name+' | Set the model with /model | Key environment: '+p.keyEnv);
+    const isLocalPreset=['ollama','lm-studio','lmstudio'].includes(id.toLowerCase());
+    const p=providerPreset(id,isLocalPreset?undefined:rest[0]),profile=new Profile(configPath()),model=isLocalPreset?rest[0]:undefined;
+    if(model!==undefined&&!validLocalModel(model))throw Error('Choose a valid non-cloud model ID.');
+    profile.selectProvider(p.endpoint,model??(profile.get('endpoint')===p.endpoint?profile.get('model'):''));
+    console.log('Provider: '+p.name+(p.local?' | No API key | List models with /models':' | Set the model with /model | Key environment: '+p.keyEnv));
     return 0;
    }
    if(action==='login'&&id==='openrouter'){
@@ -228,10 +237,10 @@ export async function main(argv=process.argv.slice(2),providerSession){
     if(opts.help||opts.version||opts.doctor)return await main(rest);
     const session=await authorizeOpenRouter({ask:askSecret});
     if(!session)return 0;
-    const profile=new Profile(configPath());profile.set('endpoint',providerPreset(id).endpoint);
+    const profile=new Profile(configPath());profile.selectProvider(providerPreset(id).endpoint);
     return await main(rest,session);
    }
-   throw Error('Use providers list, providers use ID, or providers login openrouter.');
+   throw Error('Use providers list, providers models [ID], providers use ID, or providers login openrouter.');
   }catch(e){console.error('Scope provider: '+clean(e.message));return 1;}
  }
  if(argv[0]==='sandbox'){
