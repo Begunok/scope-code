@@ -47,6 +47,7 @@ Scope Code terminal coding harness
   --archive FILE  With --doctor, check a downloaded .tgz without installing
   --provider-check  With --doctor, check local provider setup without contacting it
   --json        With --doctor, print a shareable JSON report
+  --pet         Open Bracket on the desktop (optional Python Tk)
   --debug       Show request stages and diagnostic codes in the terminal
   --version     Print version
   --help        Show help`;
@@ -60,6 +61,7 @@ function args(a){const out={root:process.cwd()};for(let i=0;i<a.length;i++){cons
  else if(k==='--provider-check')out.providerCheck=true;
  else if(k==='--json')out.json=true;
  else if(k==='--debug')out.debug=true;
+ else if(k==='--pet')out.pet=true;
  else if(k==='--archive'){const value=a[++i];if(!value||value.startsWith('--'))throw inputError('--archive needs a file path.');if(out.archive!==undefined)throw inputError('Specify --archive only once.');out.archive=value;}
  else if(k==='--plain')out.plain=true;
  else if(k==='--intro'||k==='--no-intro'){const intro=k==='--intro';if(out.intro!==undefined&&out.intro!==intro)throw Error('--intro and --no-intro cannot be used together.');out.intro=intro;}
@@ -340,11 +342,14 @@ export async function main(argv=process.argv.slice(2),providerSession){
  if(firstLaunch){try{saveFile(p,{...lookup(p),setup_seen:true});}catch{console.log('Could not save first-launch preferences.');}}
  if(intro)await animate({installSandbox});
  else if(installSandbox)await loadingOnly({installSandbox});
- if(opts.plain||process.env.TERM==='dumb')await shell();
+ if(opts.plain||process.env.TERM==='dumb'){
+  if(opts.pet)console.log('Desktop pet requires the interactive Scope Code interface.');
+  await shell();
+ }
  else {const profile=new Profile(p);
   if(opts.mode){if(!Object.hasOwn(profile.recipes,opts.mode)){console.error('Unknown mode: '+opts.mode);return 2;}profile.mode=opts.mode;}
   for(const k of ['model','effort','auto_context','context_bytes'])if(opts[k]!==undefined)profile.override(k,opts[k]);
-  await run(profile,opts.root,VERSION,{providerSession,debug:opts.debug===true});
+  await run(profile,opts.root,VERSION,{providerSession,debug:opts.debug===true,pet:opts.pet===true});
  }
  return 0;
 }

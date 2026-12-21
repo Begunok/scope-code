@@ -73,6 +73,13 @@ Start Ollama, LM Studio or `llama-server`, then select it with `/providers`. Use
 
 Both modes use explicit file selections by default. Instructions and excerpts remain visible before approval.
 
+### Bracket, the desktop pet
+
+Use `scopecode --pet` or `/pet on` to open Scope Code's pixel gecko in a separate desktop overlay. Bracket runs when an approved task starts, thinks while the response is pending, and sleeps after 12 seconds of idle time. Drag it to move it; right-click it or use `/pet off` to close it. It closes with Scope Code.
+
+The pet is off by default and requires Python 3 with Tk only if you use it (for example, `python3-tk` on Debian/Ubuntu). Linux needs X11 or XWayland. Native Termux is not supported. The helper receives only fixed animation states, never prompts, model output, project paths, or credentials.
+
+
 
 ## Termux
 

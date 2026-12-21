@@ -2,6 +2,8 @@
 
 ## 0.9.0
 
+- Added Bracket, the optional separate desktop pet with run, thinking and sleeping animations.
+
 - Added a lightweight request progress indicator, status steps on wider terminals, and a motion-off preference.
 
 - Added key-free Ollama, LM Studio and llama.cpp loopback presets and an explicit, searchable local model picker.

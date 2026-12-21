@@ -73,6 +73,10 @@ Replace `ollama` with `lm-studio` for LM Studio or `llama.cpp` for [llama.cpp](h
 
 Use `/mode workspace` or `/mode openhands`, or select either from `/modes`. Workspace gives the model limited environment facts and the project boundary. OpenHands-inspired mode requests one reviewable step and waits for operator-provided evidence. Both default to explicit file selection, show their entire instructions in the preview, and cannot execute commands or change the project's permissions.
 
+### Desktop pet (optional)
+
+`scopecode --pet` opens Bracket when the interactive terminal starts. Use `/pet on`, `/pet off`, or `/pet status` in an existing session. Left-drag to reposition and right-click to close. Install Python 3 with Tk on the desktop if needed; the regular CLI never requires Python. Linux needs X11 or XWayland. No desktop overlay on Android/Termux. Transparency depends on Tk and the windowing system. Thinking is only an activity indicator, not access to model reasoning.
+
 ## Sandbox
 
 The guest is a separate Alpine x86-64 VM. Install QEMU first (`qemu-system-x86_64` and `qemu-img` in PATH). On 64-bit Termux it uses software emulation and is experimental; use private app storage and open the display in Android's browser.

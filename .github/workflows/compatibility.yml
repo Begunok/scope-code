@@ -20,6 +20,15 @@ jobs:
           node-version: ${{ matrix.node }}
       - run: npm test
       - run: node bin/scopecode.mjs --doctor
+      - name: Test Bracket on an isolated X11 desktop
+        if: matrix.os == 'ubuntu-24.04' && matrix.node == 24
+        shell: bash
+        run: |
+          if ! command -v xvfb-run >/dev/null || ! python3 -c 'import tkinter'; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends xvfb xauth x11-utils python3-tk
+          fi
+          timeout 25s xvfb-run -a -s '-screen 0 1024x768x24 -nolisten tcp' python3 -B .github/scripts/test-bracket-x11.py
       - shell: bash
         run: |
           tarball="$(npm pack --ignore-scripts --json | node --input-type=module -e 'let s=""; for await (const chunk of process.stdin) s+=chunk; console.log(Object.values(JSON.parse(s))[0].filename)')"
