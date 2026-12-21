@@ -91,7 +91,8 @@ jobs:
       - run: |
           docker run --rm -v "$PWD:/src:ro" termux/termux-docker:x86_64 bash -ec '
             pkg update
-            pkg install -y nodejs-lts npm git
+            pkg upgrade -y
+            pkg install -y openssl nodejs-lts npm git
             mkdir "$HOME/scope"
             cp -R /src/bin /src/lib /src/examples /src/test /src/package.json /src/README.md "$HOME/scope/"
             cd "$HOME/scope"

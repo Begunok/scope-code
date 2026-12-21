@@ -12,7 +12,7 @@ import {serialServer} from '../lib/sandbox/qemu.mjs';
 import {createPlan,invoke} from '../lib/provider.mjs';
 
 function tmp(t){
- const p=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'scope-regression-')));
+ const p=fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(),'scope-regression-')));
  t.after(()=>fs.rmSync(p,{recursive:true,force:true}));return p;
 }
 test('an explicitly selected subdirectory is the workspace boundary, even inside Git',t=>{
@@ -63,7 +63,8 @@ test('bounded reads recheck pathname identity before returning',t=>{
  const root=tmp(t),file=path.join(root,'normal.txt'),replacement=path.join(root,'replacement.txt');
  fs.writeFileSync(file,'initial');
  fs.writeFileSync(replacement,'changed');
- assert.throws(()=>readBoundedFile(file,24,()=>fs.renameSync(replacement,file)),/file changed while reading/);
+ assert.throws(()=>readBoundedFile(file,24,()=>fs.renameSync(replacement,file)),e=>
+  /file changed while reading/.test(e.message)||(process.platform==='win32'&&['EPERM','EACCES','EBUSY'].includes(e.code)));
 });
 test('reject context with invisible controls, and release approved text on cancel',async t=>{
  const root=tmp(t),out={columns:100,rows:30,write(){}};

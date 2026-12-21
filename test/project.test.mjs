@@ -15,7 +15,7 @@ test('native Windows picker uses a fixed STA script and handles cancel',t=>{
   assert.ok(args.includes('-STA'));assert.match(args.at(-1),/FolderBrowserDialog/);assert.equal(options.env.SCOPE_PROJECT_PICK_START,dir);
   return {status:0,stdout:Buffer.from(dir).toString('base64')};
  }});
- assert.equal(got,fs.realpathSync(dir));
+ assert.equal(got,fs.realpathSync.native(dir));
  assert.equal(pickWindowsProject({...base,run:()=>({status:0,stdout:''})}),null);
  assert.throws(()=>pickWindowsProject({...base,platform:'linux'}),/only available on Windows/);
 });
@@ -25,5 +25,5 @@ test('typing a project path or using the Windows picker resolves real folders',a
  const got=await chooseProject({platform:'win32',start:dir,ask:async()=>ans.shift(),pick:()=>dir,log:()=>{}});
  assert.equal(got,dir);
  const keep=await chooseProject({platform:'linux',start:dir,ask:async()=>''});
- assert.equal(keep,fs.realpathSync(dir));
+ assert.equal(keep,fs.realpathSync.native(dir));
 });
