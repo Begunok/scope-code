@@ -1,0 +1,28 @@
+name: Import verified Scope Code 0.9.0 candidate
+on:
+  push:
+    branches: [scope-090-import]
+    paths: [Scope-Code-0.9.0-Bracket.bundle]
+permissions:
+  contents: write
+jobs:
+  import:
+    if: github.repository == 'Begunok/scope-code' && github.ref == 'refs/heads/scope-090-import'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Push only the prevalidated candidate branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          printf '%s  %s\n' b7dd4e19d3b7e0c53312c29804d96186b7f048d111f39234d93a694fd06ee586 Scope-Code-0.9.0-Bracket.bundle | sha256sum -c
+          git bundle verify Scope-Code-0.9.0-Bracket.bundle
+          git fetch ./Scope-Code-0.9.0-Bracket.bundle refs/heads/scope-0.9.0
+          candidate=$(git rev-parse FETCH_HEAD)
+          test "$candidate" = 7465eebabffc65f48fd846922d2b0f9ec828ef88
+          git fetch origin main
+          git merge-base --is-ancestor origin/main "$candidate"
+          git push origin "$candidate:refs/heads/release/0.9.0"
