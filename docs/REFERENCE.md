@@ -7,14 +7,14 @@ An original, text-first terminal coding harness. Requires **Node.js 20.3+** and 
 From the directory containing the archive:
 
 ```sh
-npm install -g ./scopecode-0.7.1.tgz
+npm install -g @begunok/scopecode
 scopecode
 ```
 
 Choose the install directory with `--prefix`. In PowerShell, for example:
 
 ```powershell
-npm install -g --prefix "D:\Scope Code" .\scopecode-0.7.1.tgz
+npm install -g --prefix "D:\Scope Code" @begunok/scopecode
 & "D:\Scope Code\scopecode.cmd"
 ```
 
@@ -28,14 +28,14 @@ Put the downloaded archive in Termux's private home directory. From that directo
 ```sh
 pkg update
 pkg install nodejs-lts npm git
-npm install -g --offline --ignore-scripts ./scopecode-0.7.1.tgz
+npm install -g @begunok/scopecode
 scopecode --doctor
 scopecode --project
 ```
 
 Termux's [Node.js LTS package](https://github.com/termux/termux-packages/blob/master/packages/nodejs-lts/build.sh) lists npm separately.
 If `scopecode` reports a missing interpreter, invoke the installed CLI directly:
-`node "$(npm root -g)/scopecode/bin/scopecode.mjs" --project --no-intro`.
+`node "$(npm root -g)/@begunok/scopecode/bin/scopecode.mjs" --project --no-intro`.
 Use a project under `$HOME` where possible; Android shared storage has different file permissions and may not support Git workflows reliably.
 No root, PRoot, QEMU, or native npm module is needed for the core CLI.
 The experimental Termux VM is optional on 64-bit ARM/x86. See [Termux sandbox setup](../COMPATIBILITY.md#experimental-sandbox-on-termux).

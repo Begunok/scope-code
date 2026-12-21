@@ -9,7 +9,7 @@
     <a href="docs/REFERENCE.md"><img src="assets/readme/commands.svg" alt="Command reference"></a>
     <a href="DIAGNOSTICS.md"><img src="assets/readme/diagnostics.svg" alt="Diagnostics"></a>
   </p>
-  <p><a href="CHANGELOG.md#082-beta45">v0.8.2-beta.4.5</a> · Node.js 20.3+ · No npm runtime dependencies</p>
+  <p><a href="CHANGELOG.md#090">v0.9.0</a> · Node.js 20.3+ · No npm runtime dependencies</p>
 </div>
 
 ---
@@ -31,15 +31,23 @@ npm install -g @begunok/scopecode
 
 Run `scopecode --doctor` to check the installation, then run `scopecode`.
 
+To opt into the separate preview channel:
+
+```sh
+npm install -g @begunok/scopecode@beta
+```
+
+Use the stable install command to switch back. Check the installed version with `scopecode --version`.
+
 ### GitHub alternatives
 
-To install from the public GitHub release instead:
+You can also install a specific archive from [GitHub Releases](https://github.com/Begunok/scope-code/releases). For example, to install the older 0.7.1 release:
 
 ```sh
 npm install -g --ignore-scripts https://github.com/Begunok/scope-code/releases/download/v0.7.1/scopecode-0.7.1.tgz
 ```
 
-The same release is also available on GitHub Packages as [`@begunok/scopecode@0.7.1`](https://github.com/users/Begunok/packages/npm/package/scopecode). GitHub requires npm authentication even for public packages. Once your npm scope is [configured and signed in](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages), install by name:
+That older release is also available on GitHub Packages as [`@begunok/scopecode@0.7.1`](https://github.com/users/Begunok/packages/npm/package/scopecode). GitHub requires npm authentication even for public packages. Once your npm scope is [configured and signed in](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-npm-registry#authenticating-to-github-packages), install by name:
 
 ```sh
 npm install -g --ignore-scripts @begunok/scopecode@0.7.1

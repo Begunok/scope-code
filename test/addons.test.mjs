@@ -56,10 +56,22 @@ test('scoped in-memory drafts and local conversation search',async t=>{
  assert.match(desk.news.at(-1)[1],/Requests used: 0/);
 });
 
+test('opening a project by an alias keeps its drafts after switching away and back',async t=>{
+ const {root,base,p}=fixture(t),alias=path.join(base,'alias'),other=path.join(base,'other');
+ fs.mkdirSync(other);
+ fs.symlinkSync(root,alias,process.platform==='win32'?'junction':'dir');
+ const desk=new Desk(p,alias,'test');
+ await desk.command('/draft save note :: keep this draft');
+ desk.switchProject(other);
+ await assert.rejects(desk.command('/draft load note'),/No matching draft/);
+ desk.switchProject(root);
+ await desk.command('/draft load note');
+ assert.equal(desk.editor.text,'keep this draft');
+});
 test('packaged CLI entry point lists recipes and provides read-only utility',t=>{
  const {root,base}=fixture(t);
  const run=(...argv)=>spawnSync(process.execPath,[fileURLToPath(bin),...argv],{
-  cwd:root,env:{...process.env,XDG_CONFIG_HOME:base},encoding:'utf8',timeout:12000,
+  cwd:root,env:{...process.env,XDG_CONFIG_HOME:base,APPDATA:base},encoding:'utf8',timeout:12000,
  });
  const list=run('workflows','list');
  assert.equal(list.status,0,list.stderr);assert.ok(list.stdout.trim().split('\n').length>=150);

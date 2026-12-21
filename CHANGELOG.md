@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0
+
+- Fixed Windows file identity checks so normal project files and exclusion rules can be read when the runtime omits a pathname volume ID. Changed files and links are still rejected.
+- Keep drafts and context pins attached to the same project across equivalent paths, including macOS temporary-directory aliases.
+- Use the installed package's actual scoped name in the Termux smoke test and correct the documented Termux fallback launcher.
+- Fix compatibility fixtures that depended on the host's Android executable path or an unused Git object directory. Document separate stable and beta npm commands.
+
 ## 0.8.2-beta.4.5
 
 - Show when a request is waiting for approval, blocked by setup, connecting, reading a response, completed, or failed. Failed requests keep the draft and never retry automatically.

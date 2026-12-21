@@ -80,7 +80,7 @@ test('Git history contains only a date and object identifier; invalid commands d
 test('foreign object stores are rejected rather than followed',{skip:!available||process.platform==='win32'},async t=>{
  const {root}=await fixture(t,{'a.txt':'file\n'});
  const objects=path.join(root,'.git','objects');
- await fs.symlink(root,path.join(objects,'dd'));
+ await fs.symlink(root,path.join(objects,'scope-fixture-link'));
  await assert.rejects(reviewChanges({root,view:'status'}),/regular local Git checkout/);
 });
 

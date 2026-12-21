@@ -91,7 +91,10 @@ jobs:
             tarball=$(node -p "Object.values(require(process.env.HOME + \"/packed.json\"))[0].filename")
             prefix="$HOME/local prefix"
             npm install -g --offline --ignore-scripts --no-audit --no-fund --prefix "$prefix" "./$tarball"
-            launcher="$(npm root -g --prefix "$prefix")/scopecode/bin/scopecode.mjs"
+            installed_root="$(npm root -g --prefix "$prefix")"
+            launcher="$(node -p "require(\"node:path\").join(process.argv[1], require(\"./package.json\").name, require(\"./package.json\").bin.scopecode)" "$installed_root")"
+            expected="$(node -p "require(\"./package.json\").version")"
+            test "$(node "$launcher" --version)" = "scopecode $expected"
             node "$launcher" --doctor
             node "$launcher" providers list
           '

@@ -16,13 +16,13 @@ The 0.7.1 Linux run passed all 78 tests, including a real PTY at mobile and desk
 ## Termux
 ```sh
 pkg install nodejs-lts npm git
-npm install -g --offline --ignore-scripts --no-audit --no-fund ./scopecode-0.7.1.tgz
+npm install -g @begunok/scopecode
 scopecode --doctor
 ```
 
 Keep downloaded packages and your active project in Termux's private storage when possible. For the npm launcher, if your shell cannot run the package shebang, use:
 ```sh
-node "$(npm root -g)/scopecode/bin/scopecode.mjs" --doctor
+node "$(npm root -g)/@begunok/scopecode/bin/scopecode.mjs" --doctor
 ```
 Then omit `--doctor` for interactive use. Use Termux's normal paste action, or install the Termux:API app and the `termux-api` package for the optional built-in clipboard adapter. Press Enter to open the request preview. Ctrl+G sends it once from the preview; Esc cancels it. F8 remains available. No key authorizes project data to be included beyond the visible preview.
 

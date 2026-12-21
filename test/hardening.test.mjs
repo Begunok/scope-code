@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {spawnSync} from 'node:child_process';
 import {collect,rootFrom} from '../lib/context.mjs';
-import {readBoundedFile} from '../lib/file-io.mjs';
+import {readBoundedFile,sameOpenedFile} from '../lib/file-io.mjs';
 import {lookup,Profile} from '../lib/config.mjs';
 import {Desk} from '../lib/tui.mjs';
 import {serialServer} from '../lib/sandbox/qemu.mjs';
@@ -50,6 +50,20 @@ test('bounded file reads accept a regular file, reject directories and cap profi
  assert.throws(()=>readBoundedFile(file,4),/read limit/);
  fs.writeFileSync(file,JSON.stringify({intro:true,filler:'a'.repeat(262144)}));
  assert.deepEqual(lookup(file),{});
+});
+test('Windows bounded reads tolerate only an omitted pathname volume ID',()=>{
+ const exact=2n**60n+41n;
+ assert.equal(sameOpenedFile({ino:exact,dev:0n},{ino:exact,dev:12n},'win32'),true);
+ assert.equal(sameOpenedFile({ino:exact,dev:0n},{ino:exact,dev:12n},'linux'),false);
+ assert.equal(sameOpenedFile({ino:exact,dev:11n},{ino:exact,dev:12n},'win32'),false);
+ assert.equal(sameOpenedFile({ino:exact,dev:0n},{ino:exact+1n,dev:12n},'win32'),false);
+ assert.equal(sameOpenedFile({ino:0n,dev:0n},{ino:0n,dev:12n},'win32'),false);
+});
+test('bounded reads recheck pathname identity before returning',t=>{
+ const root=tmp(t),file=path.join(root,'normal.txt'),replacement=path.join(root,'replacement.txt');
+ fs.writeFileSync(file,'initial');
+ fs.writeFileSync(replacement,'changed');
+ assert.throws(()=>readBoundedFile(file,24,()=>fs.renameSync(replacement,file)),/file changed while reading/);
 });
 test('reject context with invisible controls, and release approved text on cancel',async t=>{
  const root=tmp(t),out={columns:100,rows:30,write(){}};
