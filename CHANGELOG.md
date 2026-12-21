@@ -2,6 +2,8 @@
 
 ## 0.9.0
 
+- Added a lightweight request progress indicator, status steps on wider terminals, and a motion-off preference.
+
 - Added key-free Ollama, LM Studio and llama.cpp loopback presets and an explicit, searchable local model picker.
 - Added Workspace and OpenHands-inspired modes with visible project/capability instructions and no automatic tool execution.
 

@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {spawn,spawnSync} from 'node:child_process';
-import {Desk} from '../lib/tui.mjs';
+import {Desk,requestStatus} from '../lib/tui.mjs';
 import {Profile} from '../lib/config.mjs';
 import {ScopeError} from '../lib/diagnostics.mjs';
 
@@ -119,4 +119,10 @@ test('fixed provider phase notifications are recorded without arbitrary callback
  await d.command('/debug');d.render();
  assert.match(rendered,/REQUEST DIAGNOSTICS/);
  assert.doesNotMatch(rendered,/UNIQUE_(PROMPT|REPLY)|UNEXPECTED_RAW/);
+});
+
+test('request animation is bounded and offers a static mode without losing live status',()=>{
+ assert.deepEqual([0,240,480,720,960].map(ms=>requestStatus(ms,'CONNECTING')[0]),['|','/','-','\\','|']);
+ assert.equal(requestStatus(1240,'READING',{motion:false}),'· Reading provider reply · 1s');
+ assert.equal(requestStatus(-10,'CONNECTING',{motion:false}),'· Waiting for provider · 0s');
 });
