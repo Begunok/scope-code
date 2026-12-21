@@ -66,7 +66,7 @@ The ASCII intro plays on normal launches. Use `--no-intro` to skip it for a run 
 
 ### Local models and workspace modes
 
-Start the local server in Ollama or LM Studio, then select it with `/providers`. Use `/models` to see models reported by the server, or `/model ID` to enter one by hand. No cloud API key is needed. Scope Code connects directly to `127.0.0.1`; use a genuinely local model and keep the server bound to the local machine. Scope Code cannot control whether a separate model server forwards a request.
+Start Ollama, LM Studio or `llama-server`, then select it with `/providers`. Use `/models` to see models reported by the server, or `/model ID` to enter one by hand. No cloud API key is needed. Scope Code connects directly to `127.0.0.1`; use a genuinely local model and keep the server bound to the local machine. Scope Code cannot control whether a separate model server forwards a request.
 
 - `/mode workspace` gives the model the project boundary and actual capabilities, without exposing your full filesystem path.
 - `/mode openhands` proposes one next step and waits for evidence. It is an OpenHands-inspired workflow, not an OpenHands SDK integration or an automatic command runner.

@@ -213,7 +213,7 @@ export async function main(argv=process.argv.slice(2),providerSession){
   try{
    const [action,id,...rest]=argv.slice(1);
    if(!action||['list','--help','-h'].includes(action)){
-    console.log('Providers: list | models [ollama|lm-studio] | use ID [MODEL_OR_ENDPOINT] | login openrouter [LAUNCH_FLAGS]');
+    console.log('Providers: list | models [ollama|lm-studio|llama.cpp] | use ID [MODEL_OR_ENDPOINT] | login openrouter [LAUNCH_FLAGS]');
     for(const p of Object.values(providerPresets))console.log('  '+p.id+'  '+p.name+'  '+(p.local?'loopback, no API key':p.keyEnv));
     return 0;
    }
@@ -224,7 +224,7 @@ export async function main(argv=process.argv.slice(2),providerSession){
     return 0;
    }
    if(action==='use'&&id&&rest.length<=1){
-    const isLocalPreset=['ollama','lm-studio','lmstudio'].includes(id.toLowerCase());
+    const isLocalPreset=['ollama','lm-studio','lmstudio','llama.cpp','llama-cpp','llama'].includes(id.toLowerCase());
     const p=providerPreset(id,isLocalPreset?undefined:rest[0]),profile=new Profile(configPath()),model=isLocalPreset?rest[0]:undefined;
     if(model!==undefined&&!validLocalModel(model))throw Error('Choose a valid non-cloud model ID.');
     profile.selectProvider(p.endpoint,model??(profile.get('endpoint')===p.endpoint?profile.get('model'):''));

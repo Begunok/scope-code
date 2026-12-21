@@ -2,7 +2,7 @@
 
 ## 0.9.0
 
-- Added key-free Ollama and LM Studio loopback presets and an explicit, searchable local model picker.
+- Added key-free Ollama, LM Studio and llama.cpp loopback presets and an explicit, searchable local model picker.
 - Added Workspace and OpenHands-inspired modes with visible project/capability instructions and no automatic tool execution.
 
 - Fixed Windows file identity checks so normal project files and exclusion rules can be read when the runtime omits a pathname volume ID. Changed files and links are still rejected.

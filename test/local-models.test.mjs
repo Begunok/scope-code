@@ -42,6 +42,7 @@ function runCLI(cwd,...args){
 test('loopback presets ship with no API credential and reject host aliases, non-loopback, and cloud models',()=>{
  assert.equal(providerPreset('ollama').endpoint,'http://127.0.0.1:11434/v1/chat/completions');
  assert.equal(providerPreset('lmstudio').endpoint,'http://127.0.0.1:1234/v1/chat/completions');
+ assert.equal(providerPreset('llama').endpoint,'http://127.0.0.1:9931/v1/chat/completions');
  for(const endpoint of [
   'http://192.168.0.2:11434/v1/chat/completions','http://localhost:11434/v1/chat/completions',
   'http://127.1:11434/v1/chat/completions','http://user@127.0.0.1:11434/v1/chat/completions',
@@ -99,6 +100,21 @@ test('local discovery rejects redirects, oversized lists, invalid JSON and timeo
  await assert.rejects(listLocalModels(endpoint),/invalid, interrupted, or too large/);
  await assert.rejects(listLocalModels(endpoint,{timeout:80}),/Could not reach/);
  assert.equal(n,4);
+});
+
+test('the installed CLI configures llama.cpp by alias, without contacting the server',async t=>{
+ const dir=tmp(t);
+ const used=await runCLI(dir,'providers','use','llama-cpp','gguf-coder');
+ assert.equal(used.status,0,used.stderr);
+ assert.match(used.stdout,/llama\.cpp.*No API key/);
+ const profile=new Profile(path.join(dir,'scope-code','settings.json'));
+ assert.equal(profile.get('endpoint'),'http://127.0.0.1:9931/v1/chat/completions');
+ assert.equal(profile.get('model'),'gguf-coder');
+ const doctor=await runCLI(dir,'--doctor','--provider-check','--json');
+ assert.equal(doctor.status,0,doctor.stderr);
+ const json=JSON.parse(doctor.stdout);
+ assert.equal(json.provider.provider,'llama.cpp');
+ assert.equal(json.networkUsed,false);
 });
 
 test('picker and both modes preview visible scoped instructions without automatic context or execution',async t=>{

@@ -67,7 +67,7 @@ scopecode providers models ollama
 scopecode providers use ollama MODEL_ID
 ```
 
-Replace `ollama` with `lm-studio` for LM Studio. In a session, `/models` fetches the selected server's model IDs and opens a filterable picker. It never submits a prompt. For other local servers, use `/provider local http://127.0.0.1:8080/v1/chat/completions`. The app uses a direct IPv4 loopback connection with no API keys, proxy or redirects. Use a server and model you trust; a local server can still be configured to forward requests. Scope does not download model weights or start the server.
+Replace `ollama` with `lm-studio` for LM Studio or `llama.cpp` for [llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md). For llama.cpp, start `llama-server -m model.gguf --host 127.0.0.1 --port 9931` with your own chat-compatible GGUF. In a session, `/models` fetches the selected server's model IDs and opens a filterable picker. It never submits a prompt. For other local servers, use `/provider local http://127.0.0.1:8080/v1/chat/completions`. The app uses a direct IPv4 loopback connection with no API keys, proxy or redirects. Use a server and model you trust; a local server can still be configured to forward requests. Scope does not download model weights or start the server.
 
 ### Workspace and OpenHands-inspired modes
 
